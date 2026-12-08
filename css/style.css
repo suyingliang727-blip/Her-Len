@@ -16429,6 +16429,13 @@
 }
 .nav-dropdown-link:hover { background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); }
 .nav-dropdown-icon { font-size: 1rem; }
+/* 「更多内容」里三组之间的细分隔线（游玩测试 / 她们 / 游戏小知识） */
+.nav-dropdown-sep {
+    height: 1px;
+    margin: 4px 8px;
+    background: var(--border);
+    opacity: 0.75;
+}
 
 /* ================================================================
    ★ 开机桌面便签（今日她健康）
@@ -17202,9 +17209,12 @@
                 white-space: nowrap;
             }
 
+            /* 顶栏收到 5 项后要把 375/360 塞满一行（原来 7 项必须横滑）。
+               实测 375px 差 3px、360px 差 18px，靠收内边距 + 降半档字号抹平，
+               320px 极窄屏仍会剩约 30px 横滑（可接受，别为它把字挤到看不清）。 */
             .v3-topbar .top-nav .top-nav-item {
-                padding: 6px 9px;
-                font-size: 0.8rem;
+                padding: 6px 7px;
+                font-size: 0.78rem;
             }
 
             .v3-topbar .top-nav .top-nav-item:first-child {

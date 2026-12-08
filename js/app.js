@@ -13791,47 +13791,32 @@
                     });
                 }
 
-                // 「她们」下拉菜单：点击触发 + 按钮本身跳转到博主总览页
-                const creatorsNavWrap = document.getElementById('creatorsNavWrap');
-                const navCreatorsBtn = document.getElementById('navCreatorsBtn');
-                if (creatorsNavWrap && navCreatorsBtn) {
-                    navCreatorsBtn.addEventListener('click', function (e) {
+                // 「更多内容」下拉菜单（游玩测试 / 她们 / 游戏小知识 合并）
+                // 按钮本身不跳转，菜单项各自是 <a>；点空白处或滚动时收起（滚动收起见 index.html 末尾脚本）
+                const moreNavWrap = document.getElementById('moreNavWrap');
+                const navMoreBtn = document.getElementById('navMoreBtn');
+                if (moreNavWrap && navMoreBtn) {
+                    navMoreBtn.addEventListener('click', function (e) {
                         e.stopPropagation();
-                        creatorsNavWrap.classList.toggle('open');
-                        // 点击顶栏「她们」按钮 → 直接进入博主页面（与下拉项「游戏博主」行为一致）
-                        try {
-                            window.location.href = 'bloggers.html';
-                        } catch (err) { /* ignore */ }
-                    });
-                    document.addEventListener('click', function (e) {
-                        if (!creatorsNavWrap.contains(e.target)) {
-                            creatorsNavWrap.classList.remove('open');
+                        const opened = moreNavWrap.classList.toggle('open');
+                        // 手机端菜单是 fixed 浮层，top 必须按按钮位置写（index.html 末尾那支解析期脚本
+                        // 绑的是被开机屏替换掉的旧节点，经常写不进去，所以这里再写一次，幂等）
+                        if (opened) {
+                            const rect = navMoreBtn.getBoundingClientRect();
+                            if (rect.width || rect.height) {
+                                document.documentElement.style.setProperty(
+                                    '--v3-nav-menu-top', Math.round(rect.bottom + 6) + 'px');
+                            }
                         }
                     });
-                    // 点击菜单项后自动收起
-                    creatorsNavWrap.querySelectorAll('.nav-dropdown-link').forEach(function (link) {
-                        link.addEventListener('click', function () {
-                            creatorsNavWrap.classList.remove('open');
-                        });
-                    });
-                }
-
-                // 「关于平台」下拉菜单：点击触发展开/收起
-                const platformsNavWrap = document.getElementById('platformsNavWrap');
-                const navPlatformsBtn = document.getElementById('navPlatformsBtn');
-                if (platformsNavWrap && navPlatformsBtn) {
-                    navPlatformsBtn.addEventListener('click', function (e) {
-                        e.stopPropagation();
-                        platformsNavWrap.classList.toggle('open');
-                    });
                     document.addEventListener('click', function (e) {
-                        if (!platformsNavWrap.contains(e.target)) {
-                            platformsNavWrap.classList.remove('open');
+                        if (!moreNavWrap.contains(e.target)) {
+                            moreNavWrap.classList.remove('open');
                         }
                     });
-                    platformsNavWrap.querySelectorAll('.nav-dropdown-link').forEach(function (link) {
+                    moreNavWrap.querySelectorAll('.nav-dropdown-link').forEach(function (link) {
                         link.addEventListener('click', function () {
-                            platformsNavWrap.classList.remove('open');
+                            moreNavWrap.classList.remove('open');
                         });
                     });
                 }

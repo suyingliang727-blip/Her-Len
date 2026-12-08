@@ -23,18 +23,8 @@
         if (closeBtn) closeBtn.addEventListener('click', closeCreatorsPicker);
         if (overlay) overlay.addEventListener('click', function (e) { if (e.target === overlay) closeCreatorsPicker(); });
 
-        /* ===== 导航「她们」下拉 ===== */
-        var wrap = document.getElementById('creatorsNavWrap');
-        var btn = document.getElementById('navCreatorsBtn');
-        if (wrap && btn) {
-            btn.addEventListener('click', function (e) {
-                e.stopPropagation();
-                wrap.classList.toggle('open');
-            });
-            document.addEventListener('click', function (e) {
-                if (!wrap.contains(e.target)) wrap.classList.remove('open');
-            });
-        }
+        /* ===== 导航下拉：原「她们」已并入「更多内容」，展开逻辑统一由 app.js 的
+           initTopNavEvents 绑定（此处不再重复绑定，否则同一次点击会 toggle 两次导致菜单打不开） ===== */
 
         /* ===== 工具栏游戏币徽章已移除，游戏币信息迁移至设置页面 ===== */
 

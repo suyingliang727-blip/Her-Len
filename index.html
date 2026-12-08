@@ -83,7 +83,7 @@
             return window._lazyLoadScript('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js', 'QRCode', 10000);
         };
     </script>
-    <link rel="stylesheet" href="css/style.css?v=21ee62a35d" data-page-node-id="ShyWs1stYZJtaW29c6BEs5" />
+    <link rel="stylesheet" href="css/style.css?v=71db384458" data-page-node-id="ShyWs1stYZJtaW29c6BEs5" />
 </head>
 
 <body class="page-v3" data-theme="light" data-page-node-id="9D0oKelu9L73kLVNf5sXGl">
@@ -467,27 +467,25 @@
             <nav class="top-nav" id="topNav" data-page-node-id="NhGWAyGWgzhCNpXd1SC46t">
                 <button class="top-nav-item active" data-nav="games" data-page-node-id="OzdA7eASLjgOrOKVotfvdH">游戏总览</button>
                 <button class="top-nav-item" data-nav="mods" data-page-node-id="yFMzKYR3MLfLjVAJvRHefI">MOD总览</button>
-                <button class="top-nav-item" data-nav="test" id="navPersonalityTest" data-page-node-id="kPdVN5Jyn8aB3MuEARTJBg">游玩测试</button>
-
-                <div class="nav-dropdown-wrap" id="creatorsNavWrap" data-page-node-id="iYvu5p32J9jDBFQKNoHaW6">
-                    <button class="top-nav-item" id="navCreatorsBtn" data-page-node-id="kEaSnqGOxBjLvhpuRdwuyA">她们 <span class="nav-caret" data-page-node-id="t9WPw68wzkDKRlDTgJ8k6r">▾</span></button>
-                    <div class="nav-dropdown-menu" id="creatorsNavMenu" data-page-node-id="TfA62sWYYwVyNcqUMVAYUl">
-                        <a href="bloggers.html" class="nav-dropdown-link" data-page-node-id="z2uhSLETX5R4PaI3WKe3yR"><span class="nav-dropdown-icon" data-page-node-id="dkLXzmhuZO9DOtKD8j9yKd">📹</span> 游戏博主</a>
-                        <a href="claw.html" class="nav-dropdown-link" data-page-node-id="oLxbcK4VBlyf5yLhtmfmVD"><span class="nav-dropdown-icon" data-page-node-id="sWUDtc85M2xOKCL7MTIkiL">💞</span> 星探连线机</a>
-                    </div>
-                </div>
-
                 <button class="top-nav-item" data-nav="announcements" data-page-node-id="AFKNygmjia9gXkRuy0m6CR">网站公告</button>
+                <button class="top-nav-item" id="navTip" title="打赏网页，支持创作" data-page-node-id="DfBhC3rqjht57kXYVImBFx">打赏网页</button>
 
-                <div class="nav-dropdown-wrap" id="platformsNavWrap" data-page-node-id="QMlK07CDptcJjdSQcwd54N">
-                    <button class="top-nav-item" id="navPlatformsBtn" data-page-node-id="8bS5qmsHIB1lIA1mtydcXN">游戏小知识 <span class="nav-caret" data-page-node-id="bcZGBCAb48RpWffhOkOCV0">▾</span></button>
-                    <div class="nav-dropdown-menu" id="platformsNavMenu" data-page-node-id="ECeXzvaQBLxvOuoJVfKQv9">
-                        <a href="gaming-platforms-guide.html" class="nav-dropdown-link" data-page-node-id="bfDvRbUjpFZWAWDhX8npjW"><span class="nav-dropdown-icon" data-page-node-id="t0CmpBtU6jDi12vttnBSY9">🎮</span> 游戏平台科普</a>
-                        <a href="game-retailers-guide.html" class="nav-dropdown-link" data-page-node-id="vnTNT8NTVPnXJXjdmJdUWi"><span class="nav-dropdown-icon" data-page-node-id="bPm3ls0kQSpe8OmXEkQaYk">🛒</span> 游戏经销商指南</a>
+                <!-- ◆ 「更多内容」：原「游玩测试」「她们」「游戏小知识」三项合并为一个二级菜单，
+                     排在「打赏网页」之后（顶栏从 7 项压到 5 项，手机上不必横向滑动）。
+                     桌面端点击展开；手机端由 index.html 末尾那支脚本写成 fixed 浮层（--v3-nav-menu-top）。
+                     「游玩测试」原来是 window.open 开新标签页，这里保留 target="_blank"。 -->
+                <div class="nav-dropdown-wrap" id="moreNavWrap">
+                    <button class="top-nav-item" id="navMoreBtn" aria-haspopup="true">更多内容 <span class="nav-caret">▾</span></button>
+                    <div class="nav-dropdown-menu" id="moreNavMenu">
+                        <a href="taste-test-scenario.html" target="_blank" rel="noopener noreferrer" class="nav-dropdown-link"><span class="nav-dropdown-icon">🧭</span> 游玩测试</a>
+                        <div class="nav-dropdown-sep" role="separator"></div>
+                        <a href="bloggers.html" class="nav-dropdown-link"><span class="nav-dropdown-icon">📹</span> 游戏博主</a>
+                        <a href="claw.html" class="nav-dropdown-link"><span class="nav-dropdown-icon">💞</span> 星探连线机</a>
+                        <div class="nav-dropdown-sep" role="separator"></div>
+                        <a href="gaming-platforms-guide.html" class="nav-dropdown-link"><span class="nav-dropdown-icon">🎮</span> 游戏平台科普</a>
+                        <a href="game-retailers-guide.html" class="nav-dropdown-link"><span class="nav-dropdown-icon">🛒</span> 游戏经销商指南</a>
                     </div>
                 </div>
-
-                <button class="top-nav-item" id="navTip" title="打赏网页，支持创作" data-page-node-id="DfBhC3rqjht57kXYVImBFx">打赏网页</button>
             </nav>
             <div class="header-right" data-page-node-id="4tW3HyEqMw26IHtLuRLV8P">
                 <a href="https://gcn7znx9qc0z.feishu.cn/share/base/form/shrcnGpkv97cNzBIz73NCyDhFyd" target="_blank"
@@ -1646,9 +1644,9 @@
     <script src="相关文件/libs/supabase.min.js?v=1bcad9d170" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js';s.async=false;document.head.appendChild(s);"></script>
     <script src="js/wallet.js?v=7ab94e36fd" defer></script>
     <script src="js/daily-tip.js?v=cdc9de80f7" defer></script>
-    <script src="js/herlens-extensions.js?v=a3da23c407" defer></script>
+    <script src="js/herlens-extensions.js?v=c6bb7bd7b5" defer></script>
     <script src="js/tip-reminder.js?v=b91965e049" defer></script>
-    <script src="js/app.js?v=d4c29c6cd2" defer></script>
+    <script src="js/app.js?v=9ec3cca955" defer></script>
 
     <script>
         // ============================================================
