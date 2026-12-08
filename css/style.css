@@ -11439,6 +11439,10 @@
                 left: 4px;
             }
 
+            /* 评分徽章跟随缩小后的女主胶囊：无未发售时排在女主下方（女主 top4 + 高约14 + gap6） */
+            .card-cover-wrap:not(:has(.v3-card-status)) .card-rating-badge { top: 24px; }
+            .card-cover-wrap:not(:has(.card-heroine-tag)):not(:has(.v3-card-status)) .card-rating-badge { top: 4px; left: 4px; }
+
             .gallery-card .card-rating-count {
                 font-size: .52rem;
                 padding: 1px 4px;
@@ -17400,11 +17404,13 @@
    ★ 卡片评分徽章 / 玩过人数 / 详情页屏蔽（2026-11-25）
    ================================================================== */
 
-/* 封面右上角星级：始终压在图上的深色药丸，浅色/深色主题都清晰 */
+/* 封面左上角星级：排在「女主分类胶囊」下方（若有「未发售」则排在未发售下方），
+   深色药丸，浅色/深色主题都清晰 */
 .gallery-card .card-rating-badge {
     position: absolute;
-    top: 8px;
-    right: 8px;
+    top: 58px;
+    left: 8px;
+    right: auto;
     z-index: 7;
     display: inline-flex;
     align-items: center;
@@ -17422,7 +17428,16 @@
     box-shadow: 0 2px 10px rgba(28, 18, 46, 0.28);
     /* ★ 不用 backdrop-filter：上千张卡片各带一个背景模糊层，滚动时会掉帧。
        改用更实的底色保证可读性，视觉差别很小。 */
+    /* 位置从封面右上角改到左上角「女主分类胶囊」下方：
+       默认「女主(8) + 未发售(34)」时排在未发售下方(58)，下面对其余组合逐一回退。 */
 }
+/* 评分徽章跟随左上角胶囊数量上移：
+   有女主、无未发售 → 女主下方(34) */
+.card-cover-wrap:not(:has(.v3-card-status)) .card-rating-badge { top: 34px; }
+/* 无女主、有未发售 → 未发售下方(34) */
+.card-cover-wrap:not(:has(.card-heroine-tag)) .card-rating-badge { top: 34px; }
+/* 无女主、无未发售 → 回到左上角原位(8) */
+.card-cover-wrap:not(:has(.card-heroine-tag)):not(:has(.v3-card-status)) .card-rating-badge { top: 8px; }
 
 .gallery-card .card-rating-badge.is-empty {
     color: rgba(255, 255, 255, 0.86);
@@ -17943,39 +17958,33 @@
     filter: brightness(1.08);
 }
 
-/* 移动端：横幅收窄，拼贴区缩小 */
+/* 移动端：横幅整体等比缩放，封面拼贴区保留（不隐藏）
+   思路：PC 版「左封面拼贴 34% + 右文字」是完整布局，手机端不砍掉封面，
+   而是用 zoom 把整套布局按视口等比缩小，让封面依然可见、文字可读。 */
 @media (max-width: 720px) {
     .vote-banner-link {
-        height: 148px;
-    }
-    .vote-banner-visual {
-        flex-basis: 40%;
-        min-width: 120px;
+        height: 176px;               /* 回到 PC 基准高度，交给 zoom 等比缩放 */
+        zoom: 0.82;                  /* 720~481px：轻微缩小 */
     }
     .vote-banner-body {
-        padding: 14px 16px 14px 4px;
-        gap: 6px;
-    }
-    .vote-banner-title {
-        font-size: 1.12rem;
-    }
-    .vote-banner-sub {
-        font-size: 0.76rem;
-    }
-    .vote-banner-cta {
-        font-size: 0.82rem;
-        padding: 8px 16px;
+        gap: 9px;
     }
 }
 @media (max-width: 480px) {
-    .vote-banner-visual {
-        display: none;
+    .vote-banner {
+        /* zoom 不改变布局占位，需按缩放系数反推外容器高度，避免下方留白/重叠 */
     }
     .vote-banner-link {
-        height: 128px;
+        height: 176px;
+        zoom: 0.62;                  /* 375px 视口：整套布局缩到约 62%，封面 + 文字都保留 */
     }
-    .vote-banner-body {
-        padding: 16px;
+    .vote-banner-visual {
+        min-width: 120px;            /* 保证封面拼贴区在窄屏仍有足够宽度显示 4 张 */
+    }
+}
+@media (max-width: 340px) {
+    .vote-banner-link {
+        zoom: 0.55;
     }
 }
 

@@ -10,15 +10,16 @@
     <link rel="preconnect" href="https://shared.akamai.steamstatic.com" />
     <link rel="preconnect" href="https://shared.fastly.steamstatic.com" />
     <link rel="dns-prefetch" href="https://shared.cloudflare.steamstatic.com" />
-    <link rel="stylesheet" href="css/style.css?v=a0beb598ee" />
+    <link rel="stylesheet" href="css/style.css?v=6d0dab1324" />
     <script src="相关文件/libs/supabase.min.js?v=1bcad9d170" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js';s.async=false;document.head.appendChild(s);"></script>
     <style>
         /* ===== 投票活动页专用样式（复用全站主题变量） ===== */
         /* 投票页容器比全站 v3-w(1400) 窄一档：卡片墙不再顶到屏幕两端，宽屏两侧自然留白。
            1100 - 左右各 22 内边距 = 1056 内容宽 → 5 列时单卡约 200px（全站画廊是 256px） */
-        .vote-page { max-width: 1100px; margin: 0 auto; padding: 18px 22px 56px; }
+        .vote-page { max-width: 1100px; margin: 0 auto; padding: 18px 22px 56px; box-sizing: border-box; }
         .vote-hero {
             position: relative;
+            box-sizing: border-box;
             border-radius: 18px;
             overflow: hidden;
             padding: 40px 32px 34px;
@@ -517,7 +518,9 @@
             .vote-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
         }
         @media (max-width: 620px) {
-            .vote-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
+            /* 强制两列：auto-fill 在 ≤360px 会因单列最小 165px 塞不下第二列而退成一行一张，
+               小屏安卓 / iPhone SE 会看到整行大卡；改成固定 2 列让卡片自动缩窄。 */
+            .vote-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
             .vote-page { padding: 14px 14px 44px; }
             .vote-hero { padding: 26px 20px 24px; }
             .vote-hero h1 { font-size: 1.4rem; }
@@ -540,6 +543,22 @@
             .mv-foot { gap: 10px; }
             .mv-count { font-size: 0.7rem; }
             .mv-btn { padding: 9px 18px; font-size: 0.82rem; }
+        }
+        /* 超窄屏（≤380）：两列下单卡仅约 145px，进一步收紧卡片内部，避免按钮/标题挤压换行 */
+        @media (max-width: 380px) {
+            .vote-grid { gap: 10px; }
+            .vote-page { padding: 12px 10px 40px; }
+            .vote-hero { padding: 22px 16px 20px; }
+            .vote-hero h1 { font-size: 1.24rem; }
+            .vote-hero p { font-size: 0.82rem; }
+            .vote-card { border-radius: 12px; }
+            .vote-card .vc-title { font-size: 0.74rem; min-height: 2.5em; }
+            .vote-card .vc-meta { font-size: 0.62rem; gap: 4px; }
+            .vote-card .vc-info { padding: 7px 8px 8px; gap: 4px; }
+            .vote-card .vc-actions { gap: 4px; flex-wrap: wrap; }
+            .vote-card .vc-detail { padding: 4px 6px; font-size: 0.66rem; }
+            .vote-card .vc-vote { padding: 5px 9px; font-size: 0.7rem; }
+            .vote-card .vc-chip { font-size: 0.6rem; padding: 3px 6px; }
         }
     </style>
 </head>
