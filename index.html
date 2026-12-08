@@ -83,7 +83,7 @@
             return window._lazyLoadScript('https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js', 'QRCode', 10000);
         };
     </script>
-    <link rel="stylesheet" href="css/style.css?v=372a894d10" data-page-node-id="ShyWs1stYZJtaW29c6BEs5" />
+    <link rel="stylesheet" href="css/style.css?v=a0beb598ee" data-page-node-id="ShyWs1stYZJtaW29c6BEs5" />
 </head>
 
 <body class="page-v3" data-theme="light" data-page-node-id="9D0oKelu9L73kLVNf5sXGl">
@@ -529,12 +529,111 @@
         </div>
     </div>
 
+    <!-- ===== ②.5 活动横幅（Steam 风广告牌，导航下方 · 搜索上方） =====
+         两态：.vote-banner-promo（投票期宣传）/ .vote-banner-result（结束后固定展出榜单） -->
+    <div class="vote-banner" id="voteBanner">
+        <a class="vote-banner-link" id="voteBannerLink" href="vote.html" aria-label="进入 2026 女性主角游戏年度票选">
+            <div class="vote-banner-promo">
+                <div class="vote-banner-visual" id="voteBannerVisual" aria-hidden="true">
+                    <!-- 封面拼贴：这里不写死任何游戏（固定几张会被读成「站方在引导投票」）。
+                         vote-banner.js 紧跟在横幅后同步执行，每次刷新从 2026 候选池随机抽 4 款，
+                         参数（id/title/cover 120 条）缓存在本机，回访 0 网络即可上墙。 -->
+                    <div class="vote-banner-tile vote-banner-tile-1 tile-empty"></div>
+                    <div class="vote-banner-tile vote-banner-tile-2 tile-empty"></div>
+                    <div class="vote-banner-tile vote-banner-tile-3 tile-empty"></div>
+                    <div class="vote-banner-tile vote-banner-tile-4 tile-empty"></div>
+                    <!-- 首屏抽图：本机已缓存候选池就当场贴 4 张 —— 图片在解析阶段（约 30ms）就发请求，
+                         不必等下面 supabase-js（98KB）执行完再开始，回访基本「一进页面就有图」。
+                         键名/结构与 js/vote-banner.js 的 POOL_KEY / LAST_KEY 一致；
+                         缓存不存在（首次访问）时这里什么都不做，交给 vote-banner.js 取池（PostgREST 直查），
+                         加载失败/404 的补位也统一由 vote-banner.js 处理。 -->
+                    <script>
+                        (function () {
+                            try {
+                                if (Date.now() >= new Date('2027-01-05T23:59:59+08:00').getTime()) return;
+                                var o = JSON.parse(localStorage.getItem('herlens_vote_pool_2026') || 'null');
+                                // v 与 js/vote-banner.js 的 POOL_VER 对齐：旧结构（少了动物女主）不用，
+                                // 交给下面 vote-banner.js 重新取池
+                                if (!o || o.v !== 2 || !o.rows || o.rows.length < 4) return;
+                                var pool = o.rows.filter(function (g) { return g && g.cover; });
+                                if (pool.length < 4) return;
+                                var shuffle = function () {
+                                    for (var i = pool.length - 1; i > 0; i--) {
+                                        var j = Math.floor(Math.random() * (i + 1)), t = pool[i];
+                                        pool[i] = pool[j]; pool[j] = t;
+                                    }
+                                };
+                                shuffle();
+                                var last = [];
+                                try { last = JSON.parse(localStorage.getItem('herlens_vote_picks_2026') || '[]') || []; } catch (e2) {}
+                                if (last.length === 4) {
+                                    var same = true;
+                                    for (var k = 0; k < 4; k++) {
+                                        if (!pool[k] || String(pool[k].id) !== String(last[k])) { same = false; break; }
+                                    }
+                                    if (same) shuffle();   // 与上次完全同一批就重洗，别让图看着像写死的
+                                }
+                                var tiles = document.querySelectorAll('.vote-banner-visual .vote-banner-tile');
+                                var picks = [];
+                                for (var x = 0; x < tiles.length && x < pool.length; x++) {
+                                    var row = pool[x], tile = tiles[x], img = document.createElement('img');
+                                    img.alt = '';
+                                    img.decoding = 'async';
+                                    img.loading = 'eager';
+                                    img.referrerPolicy = 'no-referrer';
+                                    try { img.fetchPriority = 'high'; } catch (e3) { }
+                                    img.style.transition = 'opacity .3s ease';
+                                    img.style.opacity = '0';
+                                    img.addEventListener('load', function () { this.style.opacity = '1'; });
+                                    img.addEventListener('error', function () {
+                                        try { this.parentElement.classList.add('tile-empty'); this.remove(); } catch (e5) { }
+                                    });
+                                    tile.classList.remove('tile-empty');
+                                    tile.setAttribute('data-game-id', String(row.id));
+                                    tile.appendChild(img);
+                                    img.src = row.cover;
+                                    picks.push(String(row.id));
+                                }
+                                try { localStorage.setItem('herlens_vote_picks_2026', JSON.stringify(picks)); } catch (e4) { }
+                            } catch (e) { }
+                        })();
+                    </script>
+                    <div class="vote-banner-shade"></div>
+                </div>
+                <div class="vote-banner-body">
+                    <div class="vote-banner-badge" id="voteBannerBadge">🏆 投票进行中</div>
+                    <div class="vote-banner-title">2026 女性主角游戏年度票选</div>
+                    <div class="vote-banner-sub" id="voteBannerSub">为 2026 年最打动你的那个她投票。</div>
+                    <div class="vote-banner-cta" id="voteBannerCta">去投票 →</div>
+                </div>
+            </div>
+
+            <!-- 结果态：五赛道冠军榜（由 vote-banner.js 填充） -->
+            <div class="vote-banner-result" id="voteBannerResult">
+                <div class="vbr-head">
+                    <div class="vbr-head-left">
+                        <span class="vbr-badge">🏆 结果已公布</span>
+                        <span class="vbr-title" id="voteBannerResultTitle">2026 年度榜单</span>
+                    </div>
+                    <span class="vbr-more">全部结果 →</span>
+                </div>
+                <div class="vbr-body" id="voteBannerGrid"></div>
+            </div>
+        </a>
+    </div>
+
+    <!-- 横幅脚本：紧贴横幅之后同步执行（不再等 supabase-js 的 98KB 解析）。
+         取候选池 / 算榜单全部走 PostgREST（fetch + anon key），不建 supabase 客户端，
+         因此不会和 app.js 抢 GoTrue 登录态。
+         ⚠️ 别再改回底部 defer：封面会排到整页脚本之后，首屏白等。 -->
+    <script src="js/vote-banner.js?v=9de720c0e1"></script>
+
     <!-- ===== ③ 列表头：标题与数量 · 四个视图同级 ===== -->
     <div class="v3-listhead" id="v3ListHead">
         <div class="v3-listhead-inner">
             <div class="v3-listhead-left">
                 <span class="v3-listhead-title">游戏总览</span>
-                <span class="result-count" id="resultCount" data-page-node-id="l8Ys239KduxyML1SFJMDgy">共 <span class="count-number" id="countNumber" data-page-node-id="EL5wgtQGaLs3IVRTdblTiw">0</span>款游戏</span>
+                <span class="result-count" id="resultCount" data-page-node-id="l8Ys239KduxyML1SFJMDgy">共 <span class="count-number" id="countNumber" data-page-node-id="EL5wgtQGaLs3IVRTdblTiw">…</span>款游戏</span>
             </div>
         <div class="view-tabs" id="viewTabs" data-page-node-id="x3Mvgq5IK5w6Hzj5BG9GV4">
             <span class="view-tab active" data-view="all" data-page-node-id="v3taball">全部</span>
@@ -623,7 +722,32 @@
 
     <!-- ===== ⑥ 游戏网格 ===== -->
     <div class="gallery-container" id="galleryContainer" data-page-node-id="pECszgpwk1UVMwoRd4z1wz">
-        <div class="gallery-grid" id="galleryGrid" data-page-node-id="A1EqHIfqYOVxByA0looBTm"></div>
+        <!-- 骨架屏写在 HTML 里：只要正文到达就能看到「正在加载」，不用等 JS；
+             15 张正好给 PC 的 5 列铺满 3 行，避免「只出来 6 张就停在半截」的错觉 -->
+        <div class="gallery-grid is-loading" id="galleryGrid" aria-busy="true" data-page-node-id="A1EqHIfqYOVxByA0looBTm">
+            <div class="skeleton-wrap" id="gallerySkeleton" role="status" aria-live="polite">
+                <div class="skeleton-brand">
+                    <span class="spinner-icon">🐕</span>
+                    <span class="skeleton-brand-text" id="skeletonText">正在连接服务器…</span>
+                    <span class="skeleton-hint" id="skeletonHint"></span>
+                </div>
+                <div class="skeleton-grid" id="skeletonGrid"></div>
+            </div>
+        </div>
+        <script>
+            /* 骨架卡由解析期生成：12 张，和真实卡片同构（封面 16:9 + 三行文字 + 按钮条） */
+            (function () {
+                var box = document.getElementById('skeletonGrid');
+                if (!box) return;
+                var one = '<div class="skeleton-card"><div class="skeleton-cover"></div><div class="skeleton-body">'
+                    + '<div class="skeleton-line w-80"></div><div class="skeleton-line w-60 short"></div>'
+                    + '<div class="skeleton-line w-40 short"></div><div class="skeleton-line w-80 short"></div>'
+                    + '<div class="skeleton-actions"></div></div></div>';
+                var out = '';
+                for (var i = 0; i < 15; i++) out += one;
+                box.innerHTML = out;
+            })();
+        </script>
         <div class="no-results" id="noResults" style="display:none;" data-page-node-id="HICr2L8qfLWaqfacsgjCK7">
             <span class="icon" data-page-node-id="eILuYS02FYardwcp94AnAe">📭</span>
             没有找到匹配的游戏，请调整筛选条件或搜索词
@@ -1524,7 +1648,7 @@
     <script src="js/daily-tip.js?v=cdc9de80f7" defer></script>
     <script src="js/herlens-extensions.js?v=a3da23c407" defer></script>
     <script src="js/tip-reminder.js?v=b91965e049" defer></script>
-    <script src="js/app.js?v=b5d2a67f79" defer></script>
+    <script src="js/app.js?v=d4c29c6cd2" defer></script>
 
     <script>
         // ============================================================

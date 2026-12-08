@@ -1,0 +1,2073 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>2026 女性主角游戏年度票选 · Her Lens</title>
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: blob:; media-src https: data: blob:; connect-src 'self' https://tydbvpmigvzsnlmsjuby.supabase.co wss://tydbvpmigvzsnlmsjuby.supabase.co https:; base-uri 'self'; form-action 'self';" />
+    <meta name="robots" content="index, follow" />
+    <link rel="preconnect" href="https://tydbvpmigvzsnlmsjuby.supabase.co" />
+    <link rel="preconnect" href="https://shared.akamai.steamstatic.com" />
+    <link rel="preconnect" href="https://shared.fastly.steamstatic.com" />
+    <link rel="dns-prefetch" href="https://shared.cloudflare.steamstatic.com" />
+    <link rel="stylesheet" href="css/style.css?v=a0beb598ee" />
+    <script src="相关文件/libs/supabase.min.js?v=1bcad9d170" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.0/dist/umd/supabase.min.js';s.async=false;document.head.appendChild(s);"></script>
+    <style>
+        /* ===== 投票活动页专用样式（复用全站主题变量） ===== */
+        /* 投票页容器比全站 v3-w(1400) 窄一档：卡片墙不再顶到屏幕两端，宽屏两侧自然留白。
+           1100 - 左右各 22 内边距 = 1056 内容宽 → 5 列时单卡约 200px（全站画廊是 256px） */
+        .vote-page { max-width: 1100px; margin: 0 auto; padding: 18px 22px 56px; }
+        .vote-hero {
+            position: relative;
+            border-radius: 18px;
+            overflow: hidden;
+            padding: 40px 32px 34px;
+            color: #fff;
+            background:
+                radial-gradient(120% 180% at 82% 12%, rgba(185, 139, 224, 0.55), transparent 55%),
+                linear-gradient(120deg, #3a2f4d 0%, #554070 48%, #7e5f9e 100%);
+            box-shadow: 0 8px 28px rgba(60, 30, 80, 0.22);
+            margin-bottom: 20px;
+        }
+        .vote-hero-badge {
+            display: inline-block;
+            font-size: 0.76rem; font-weight: 600; letter-spacing: 0.05em;
+            padding: 5px 14px; border-radius: 999px;
+            background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.24);
+            color: #f3eefe; margin-bottom: 14px;
+        }
+        .vote-hero h1 { font-size: 1.9rem; font-weight: 700; margin: 0 0 10px; line-height: 1.2; text-shadow: 0 2px 12px rgba(0,0,0,0.28); }
+        .vote-hero p { margin: 0 0 6px; font-size: 0.9rem; color: rgba(255,255,255,0.84); }
+        .vote-hero .vote-back { display: inline-block; margin-top: 16px; font-size: 0.86rem; color: rgba(255,255,255,0.9); text-decoration: none; }
+        .vote-hero .vote-back:hover { text-decoration: underline; }
+
+        .vote-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+        .vote-tab {
+            padding: 9px 18px; border-radius: 999px; border: 1px solid var(--border);
+            background: var(--surface); color: var(--text2); cursor: pointer;
+            font-size: 0.88rem; font-weight: 500; transition: all 0.18s ease; font-family: inherit;
+        }
+        .vote-tab:hover { color: var(--text); }
+        .vote-tab.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+
+        .vote-note {
+            font-size: 0.82rem; color: var(--text3);
+            padding: 10px 14px; border-radius: 10px; background: var(--announcement-bg);
+            border: 1px solid var(--announcement-border); margin-bottom: 16px;
+            display: flex; flex-direction: column; gap: 3px;
+        }
+        /* 说明条分两行：上行讲这个奖项是什么，下行讲候选范围 + 投票规则 */
+        .vote-note-main { color: var(--text2); font-size: 0.84rem; }
+        .vote-note-sub { font-size: 0.78rem; }
+        /* 规则句比候选范围再实一档：不靠父级 opacity（会连子元素一起压淡），改用颜色分层 */
+        .vote-note-rule { color: var(--text2); }
+        .vote-note-dot { font-style: normal; margin: 0 5px; opacity: 0.65; }
+        /* 窄屏这句会折行，别让「每个奖项一 / 人一票」被拆开：分隔点收起，规则整句落到下一行 */
+        @media (max-width: 620px) {
+            .vote-note-dot { display: none; }
+            .vote-note-rule { display: block; }
+        }
+
+        /* 搜索 + 计数 */
+        .vote-toolbar { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+        .vote-search-wrap { position: relative; flex: 1; min-width: 180px; max-width: 320px; display: flex; align-items: center; }
+        .vote-search-icon { position: absolute; left: 12px; font-size: 0.85rem; opacity: 0.55; pointer-events: none; }
+        .vote-search-wrap input {
+            width: 100%; padding: 9px 12px 9px 34px; border-radius: 9px;
+            border: 1px solid var(--border); background: var(--input-bg); color: var(--text);
+            font-size: 0.86rem; font-family: inherit; outline: none; transition: border-color 0.18s ease;
+        }
+        .vote-search-wrap input:focus { border-color: var(--accent); }
+        .vote-count-text { font-size: 0.8rem; color: var(--text3); }
+
+        /* 分页条 */
+        .vote-pager { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 24px; flex-wrap: wrap; }
+        .vote-page-btn {
+            min-width: 34px; height: 34px; padding: 0 10px; border-radius: 8px;
+            border: 1px solid var(--border); background: var(--surface); color: var(--text2);
+            cursor: pointer; font-family: inherit; font-size: 0.82rem; transition: all 0.16s ease;
+        }
+        .vote-page-btn:hover:not(:disabled) { color: var(--text); }
+        .vote-page-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 700; }
+        .vote-page-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+        /* ===== 候选卡片墙 =====
+           PC 固定 5 列，每列等宽铺满容器、两侧自动留白（容器 max-width + margin auto），
+           不留右侧空档；窄屏按断点整列降档，不做「一档里塞不满」的 auto-fill。
+           PAGE_SIZE=60 是 2/3/4/5 的公倍数 → 除最后一页外每行都是满的。 */
+        .vote-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; align-items: stretch; }
+
+        /* ===== 加载骨架：和真卡同宽同高，替换时页面不位移 =====
+           之前这里只有一行「正在加载…」的小字，整片空白看起来像卡死。
+           骨架直接复用 .vote-card 的尺寸，所以从骨架切到真卡不会有跳变。 */
+        .vote-sk-status {
+            grid-column: 1 / -1;
+            display: flex; align-items: center; gap: 8px;
+            padding: 2px 2px 0;
+            font-size: 0.82rem; color: var(--text3);
+        }
+        .vote-sk-status .sk-dot {
+            width: 7px; height: 7px; border-radius: 50%; flex: 0 0 auto;
+            background: var(--accent); animation: skPulse 1.2s ease-in-out infinite;
+        }
+        .vote-card.is-sk { pointer-events: none; }
+        .vote-card.is-sk .vc-cover {
+            background: linear-gradient(100deg,
+                rgba(185,139,224,0.10) 40%, rgba(185,139,224,0.24) 50%, rgba(185,139,224,0.10) 60%);
+            background-size: 200% 100%;
+            animation: skShimmer 1.4s ease-in-out infinite;
+        }
+        .vote-card.is-sk .vc-cover::after { display: none; }
+        .vote-card.is-sk .vc-info { gap: 7px; }
+        .sk-line {
+            height: 12px; border-radius: 6px;
+            background: linear-gradient(100deg,
+                rgba(185,139,224,0.10) 40%, rgba(185,139,224,0.24) 50%, rgba(185,139,224,0.10) 60%);
+            background-size: 200% 100%;
+            animation: skShimmer 1.4s ease-in-out infinite;
+        }
+        .sk-line.short { height: 10px; }
+        .sk-line.w-85 { width: 85%; }
+        .sk-line.w-45 { width: 45%; }
+        .sk-btn {
+            height: 24px; width: 58%; margin-top: auto; margin-left: auto; border-radius: 7px;
+            background: linear-gradient(100deg,
+                rgba(185,139,224,0.10) 40%, rgba(185,139,224,0.24) 50%, rgba(185,139,224,0.10) 60%);
+            background-size: 200% 100%;
+            animation: skShimmer 1.4s ease-in-out infinite;
+        }
+        @keyframes skShimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        @keyframes skPulse { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
+        @media (prefers-reduced-motion: reduce) {
+            .vote-card.is-sk .vc-cover, .sk-line, .sk-btn, .vote-sk-status .sk-dot { animation: none; }
+        }
+
+        .vote-card {
+            position: relative; border-radius: 14px; overflow: hidden;
+            background: var(--surface); border: 1px solid var(--border);
+            display: flex; flex-direction: column;
+            transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        }
+        .vote-card:hover { transform: translateY(-3px); box-shadow: var(--shadow); border-color: var(--accent); }
+        /* 已投：整卡描边 + 发光，一眼能认出自己的票 */
+        .vote-card.is-voted { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+        .vote-card.is-voted:hover { box-shadow: 0 0 0 2px var(--accent), var(--shadow); transform: translateY(-3px); }
+
+        .vote-card .vc-cover { position: relative; aspect-ratio: 16/9; overflow: hidden; background: rgba(0,0,0,0.12); }
+        .vote-card .vc-cover img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.35s ease; }
+        .vote-card:hover .vc-cover img { transform: scale(1.045); }
+        /* 底部渐变：给「玩过」小胶囊垫底，避免压在白封面上读不清 */
+        .vote-card .vc-cover::after {
+            content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46%;
+            background: linear-gradient(180deg, rgba(20,12,28,0) 0%, rgba(20,12,28,0.58) 100%);
+            pointer-events: none;
+        }
+        .vote-card .vc-ph {
+            position: absolute; inset: 0; display: none; align-items: center; justify-content: center;
+            font-size: 1.7rem; color: var(--text3);
+            background: linear-gradient(135deg, rgba(185,139,224,0.18), rgba(138,104,200,0.22));
+        }
+        .vote-card .vc-cover.no-img .vc-ph { display: flex; }
+        .vote-card .vc-cover.no-img img { display: none; }
+        .vote-card .vc-cover.no-img::after { display: none; }
+
+        /* 悬停就浮起的「已投」对勾（DOM 常驻，靠 .is-voted 显隐，投票后不用重绘卡片） */
+        .vote-card .vc-pick {
+            position: absolute; top: 9px; right: 9px; z-index: 3;
+            width: 26px; height: 26px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.78rem; font-weight: 900; color: #fff;
+            background: linear-gradient(135deg, #b98be0, #8a68c8);
+            box-shadow: 0 2px 8px rgba(70, 40, 110, 0.42);
+            opacity: 0; transform: scale(0.6);
+            transition: opacity 0.16s ease, transform 0.16s ease;
+        }
+        .vote-card.is-voted .vc-pick { opacity: 1; transform: scale(1); }
+
+        /* 「玩过」小胶囊：固定浅底深字 + 描边阴影，压在任何封面（亮图/暗渐变）上都读得清 */
+        .vote-card .vc-chip {
+            position: absolute; left: 9px; bottom: 9px; z-index: 2;
+            font-size: 0.68rem; font-weight: 700; line-height: 1;
+            padding: 4px 8px; border-radius: 999px;
+            background: rgba(255,255,255,0.94); color: #4a3560;
+            border: 1px solid rgba(0,0,0,0.10);
+            box-shadow: 0 1px 6px rgba(0,0,0,0.35);
+        }
+
+        .vote-card .vc-info { padding: 9px 10px 10px; display: flex; flex-direction: column; gap: 5px; flex: 1; }
+        .vote-card .vc-title {
+            font-size: 0.83rem; font-weight: 600; color: var(--text); line-height: 1.35;
+            min-height: 2.7em; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .vote-card .vc-meta { font-size: 0.72rem; color: var(--text3); display: flex; gap: 8px; flex-wrap: wrap; min-height: 1.05em; }
+        /* 操作区：左「看详情」小按钮 + 右「投票」主按钮，都按内容宽度、不拉伸；
+           margin-left:auto 把投票推到右边，中间留出的空隙反而让两个动作分得清 */
+        .vote-card .vc-actions { display: flex; align-items: center; gap: 8px; margin-top: auto; }
+        .vote-card .vc-detail {
+            flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center;
+            padding: 5px 9px; border-radius: 7px; border: 1px solid var(--border);
+            background: var(--surface2); color: var(--text2); text-decoration: none;
+            font-size: 0.75rem; font-weight: 600; font-family: inherit; white-space: nowrap;
+            transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+        }
+        .vote-card .vc-detail:hover { color: var(--accent); border-color: var(--accent); background: var(--surface); }
+        .vote-card .vc-vote {
+            flex: 0 0 auto; margin-left: auto; padding: 6px 16px;
+            border-radius: 7px; border: 1px solid transparent; cursor: pointer; font-family: inherit;
+            font-size: 0.78rem; font-weight: 700; color: #fff; white-space: nowrap;
+            background: linear-gradient(135deg, #b98be0, #8a68c8);
+            transition: filter 0.18s ease, background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+        }
+        .vote-card .vc-vote:hover:not(:disabled) { filter: brightness(1.08); }
+        /* 已投态：描边款而不是实心块，避免满屏紫色块抢视觉 */
+        .vote-card.is-voted .vc-vote { background: transparent; color: var(--accent); border-color: var(--accent); }
+        /* 已结束：按钮退成中性色块，仍看得清“投票已结束”而不是一片发灰的紫 */
+        .vote-card .vc-vote:disabled {
+            background: var(--surface2); color: var(--text3); border-color: var(--border);
+            opacity: 1; cursor: not-allowed;
+        }
+        /* 已投给她（投票期）：保持紫色描边，但不可再点（改投请点别的卡） */
+        .vote-card.is-voted:not(.is-ended) .vc-vote:disabled {
+            background: transparent; color: var(--accent); border-color: var(--accent);
+            cursor: default; opacity: 1;
+        }
+        .vote-card .vc-vote.is-busy { opacity: 0.6; }
+        .vote-card.is-ended { cursor: default; }
+
+
+        .vote-result-rank {
+            position: absolute; top: 10px; left: 10px; z-index: 2;
+            min-width: 30px; height: 30px; padding: 0 8px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            background: rgba(0,0,0,0.62); color: #fff; font-weight: 700; font-size: 0.88rem;
+        }
+        .vote-result-rank.r1 { background: linear-gradient(135deg, #f5b342, #d99a2b); }
+        .vote-result-rank.r2 { background: linear-gradient(135deg, #aab3c0, #8b96a6); }
+        .vote-result-rank.r3 { background: linear-gradient(135deg, #c4906a, #a8734e); }
+
+        .vote-result-empty { grid-column: 1 / -1; text-align: center; color: var(--text3); padding: 50px 0; font-size: 0.9rem; }
+
+        /* 登录弹窗（精简，独立于 app.js） */
+        .vote-auth-overlay {
+            position: fixed; inset: 0; z-index: 100000; display: none;
+            align-items: center; justify-content: center; padding: 20px;
+            background: var(--overlay);
+        }
+        .vote-auth-overlay.show { display: flex; }
+        .vote-auth-box {
+            width: 100%; max-width: 400px; border-radius: 16px; padding: 24px;
+            box-sizing: border-box;   /* 手机上 width:100% + padding 会横向溢出 */
+            background: var(--modal-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            box-shadow: var(--shadow-lg); position: relative;
+        }
+        .vote-auth-box h2 { text-align: center; margin: 0 0 6px; font-size: 1.2rem; }
+        .vote-auth-box .va-sub { text-align: center; color: var(--text2); font-size: 0.84rem; margin: 0 0 18px; }
+        .vote-auth-box .form-group { margin-bottom: 14px; }
+        .vote-auth-box label { display: block; font-size: 0.82rem; color: var(--text2); margin-bottom: 5px; }
+        .vote-auth-box input {
+            width: 100%; padding: 10px 12px; border-radius: 9px; font-family: inherit; font-size: 0.9rem;
+            border: 1px solid var(--border); background: var(--input-bg); color: var(--text); outline: none;
+        }
+        .vote-auth-box input:focus { border-color: var(--accent); }
+        .vote-auth-box .va-close { position: absolute; top: 14px; right: 14px; background: none; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text2); }
+        .vote-auth-box .va-btn { width: 100%; padding: 12px; border-radius: 10px; border: none; cursor: pointer; font-family: inherit; font-size: 0.95rem; font-weight: 700; color: #fff; background: var(--accent); }
+        .vote-auth-box .va-switch { text-align: center; font-size: 0.82rem; color: var(--text3); margin-top: 12px; }
+        .vote-auth-box .va-switch a { color: var(--accent); cursor: pointer; }
+        .vote-auth-box .va-msg { text-align: center; font-size: 0.82rem; color: var(--danger); margin-top: 10px; min-height: 1em; }
+
+        .vote-login-hint { grid-column: 1 / -1; text-align: center; padding: 30px 0; color: var(--text3); font-size: 0.9rem; }
+        .vote-login-hint .va-btn { display: inline-block; margin-top: 12px; padding: 10px 24px; border-radius: 10px; border: none; cursor: pointer; font-family: inherit; font-size: 0.9rem; font-weight: 700; color: #fff; background: var(--accent); }
+        .vote-userbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; row-gap: 8px; justify-content: flex-end; margin-bottom: 14px; font-size: 0.85rem; color: var(--text2); }
+        /* 邮箱可能很长：让它自己省略，窄屏时才不会把「我的投票」和「退出」挤出屏幕 */
+        .vote-userbar #voteUserText { max-width: 38vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .vote-userbar .vu-logout { color: var(--accent); cursor: pointer; background: none; border: none; font-family: inherit; font-size: 0.85rem; }
+
+        /* ===== 投票确认弹窗（z-index 必须高于可能打开它的浮层） ===== */
+        .vote-confirm-overlay {
+            position: fixed; inset: 0; z-index: 200000; display: none;
+            align-items: center; justify-content: center; padding: 20px;
+            background: var(--overlay);
+        }
+        .vote-confirm-overlay.show { display: flex; }
+        .vote-confirm-box {
+            width: 100%; max-width: 380px; border-radius: 16px; padding: 22px 22px 18px;
+            box-sizing: border-box;
+            background: var(--modal-bg); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px);
+            box-shadow: var(--shadow-lg); animation: vcfIn 0.16s ease-out;
+        }
+        @keyframes vcfIn { from { opacity: 0; transform: translateY(8px) scale(0.985); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .vote-confirm-box { animation: none; } }
+        .vote-confirm-box h3 { margin: 0 0 12px; font-size: 1.02rem; color: var(--text); font-weight: 700; }
+        .vcf-game { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; }
+        .vcf-game img {
+            width: 84px; height: 47px; flex: 0 0 auto; object-fit: cover; border-radius: 7px;
+            background: var(--surface2); border: 1px solid var(--border);
+        }
+        .vcf-game-name {
+            font-size: 0.95rem; font-weight: 700; color: var(--text); line-height: 1.35;
+            display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+        }
+        .vcf-sub { font-size: 0.79rem; color: var(--text3); line-height: 1.5; margin: 0 0 16px; }
+        .vcf-sub b { color: var(--accent); font-weight: 600; }
+        .vcf-actions { display: flex; gap: 10px; }
+        .vcf-actions button {
+            flex: 1; padding: 11px 0; border-radius: 10px; cursor: pointer; font-family: inherit;
+            font-size: 0.9rem; font-weight: 700; transition: filter 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+        }
+        .vcf-cancel { border: 1px solid var(--border); background: var(--surface); color: var(--text2); }
+        .vcf-cancel:hover { color: var(--text); border-color: var(--text3); }
+        .vcf-ok { border: none; background: linear-gradient(135deg, #b98be0, #8a68c8); color: #fff; }
+        .vcf-ok:hover { filter: brightness(1.08); }
+
+        /* ===== 我的投票（入口按钮 + 总结浮窗） =====
+           入口在用户栏，登录且能投票（已答题）或活动结束后出现；
+           浮窗五行对应五个奖项：已投的贴封面与游戏名，未投的可以直接点进那个赛道。 */
+        .vote-userbar .vu-mine {
+            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 12px 6px 10px; border-radius: 999px;
+            border: 1px solid var(--border); background: var(--surface);
+            color: var(--text2); font-family: inherit; font-size: 0.8rem; font-weight: 600;
+            cursor: pointer;
+            transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease, transform 0.16s ease;
+        }
+        .vote-userbar .vu-mine:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-light); transform: translateY(-1px); }
+        .vote-userbar .vu-mine-ico { font-size: 0.86rem; line-height: 1; }
+        .vote-userbar .vu-mine-badge {
+            font-style: normal; font-size: 0.68rem; font-weight: 700; line-height: 1;
+            padding: 2px 6px; border-radius: 999px;
+            background: var(--accent-light); color: var(--accent);
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+        /* 五项投满：徽章翻成实心紫，让人一眼知道「齐了」 */
+        .vote-userbar .vu-mine.is-full .vu-mine-badge { background: var(--accent); color: #fff; }
+
+        .mv-overlay {
+            position: fixed; inset: 0; z-index: 200100; display: none;
+            align-items: center; justify-content: center; padding: 20px;
+            background: var(--overlay);
+        }
+        .mv-overlay.show { display: flex; }
+        .mv-box {
+            position: relative; width: 100%; max-width: 470px; max-height: calc(100vh - 40px);
+            box-sizing: border-box;   /* 全站没有全局 border-box：不加这行，width:100% + padding 会横向溢出 */
+            display: flex; flex-direction: column;
+            border-radius: 20px; padding: 22px 22px 16px;
+            background: var(--modal-bg); backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+            box-shadow: var(--shadow-lg); animation: mvIn 0.18s ease-out;
+        }
+        /* 顶部一层极淡的紫光：玻璃底不至于是一块灰板，也不抢内容 */
+        .mv-box::before {
+            content: ''; position: absolute; left: 0; right: 0; top: 0; height: 120px;
+            border-radius: 20px 20px 0 0; pointer-events: none;
+            background: radial-gradient(120% 140% at 82% 0%, rgba(185,139,224,0.22), transparent 70%);
+        }
+        @keyframes mvIn { from { opacity: 0; transform: translateY(10px) scale(0.985); } to { opacity: 1; transform: none; } }
+        @media (prefers-reduced-motion: reduce) { .mv-box { animation: none; } }
+
+        .mv-close {
+            position: absolute; top: 12px; right: 12px; z-index: 2;
+            width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+            border: 1px solid var(--border); background: var(--surface2); color: var(--text3);
+            font-size: 0.88rem; line-height: 1;
+            display: flex; align-items: center; justify-content: center;
+            transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+        }
+        .mv-close:hover { background: var(--accent-light); color: var(--accent); border-color: var(--accent-light); }
+        /* 打开后脚本会把焦点放到关闭键：不给 :focus 留裸 outline（会变成一个莫名圆环），
+           只在键盘可见焦点时补光圈 */
+        .mv-close:focus { outline: none; }
+        .mv-close:focus-visible { box-shadow: 0 0 0 3px rgba(155, 138, 189, 0.38); }
+
+        .mv-head { position: relative; z-index: 1; padding-right: 30px; }
+        .mv-head h3 { margin: 0 0 5px; font-size: 1.12rem; font-weight: 700; color: var(--text); letter-spacing: 0.01em; }
+        .mv-sub { margin: 0; font-size: 0.76rem; color: var(--text3); line-height: 1.5; }
+
+        /* 汇总条：大号「2/5」＋进度格＋一行说明。
+           原来是三条 5px 细杠浮在空气里，撑不住整块高度，看着就扁 → 收进一张有底色的条里当视觉主体。 */
+        .mv-sum {
+            position: relative; z-index: 1;
+            display: flex; align-items: center; gap: 14px;
+            margin: 15px 0 14px; padding: 12px 15px;
+            border-radius: 14px;
+            border: 1px solid rgba(185,139,224,0.24);
+            background: linear-gradient(135deg, rgba(185,139,224,0.17), rgba(138,104,200,0.07));
+        }
+        .mv-sum-n { flex: 0 0 auto; display: flex; align-items: flex-end; gap: 2px; }
+        /* 用 --accent2 而不是渐变裁字：渐变浅端压在淡紫底上几乎看不见，两套主题下都不稳 */
+        .mv-sum-n b { font-size: 1.64rem; font-weight: 800; line-height: 1; color: var(--accent2); letter-spacing: -0.01em; }
+        .mv-sum-n i { font-style: normal; font-size: 0.8rem; font-weight: 700; line-height: 1; color: var(--text3); padding-bottom: 3px; }
+        .mv-sum-side { flex: 1; min-width: 0; }
+
+        /* 五格进度：投一项亮一格，比「已投 2/5」这行字更快被读懂 */
+        .mv-progress { display: flex; gap: 4px; margin: 0 0 7px; }
+        .mv-progress span {
+            flex: 1; height: 6px; border-radius: 999px;
+            background: rgba(155, 138, 189, 0.22); transition: background 0.28s ease;
+        }
+        .mv-progress span.on { background: linear-gradient(90deg, #b98be0, #8a68c8); }
+        .mv-sum-line {
+            margin: 0; font-size: 0.75rem; color: var(--text2); line-height: 1.45;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+
+        /* min-height:0 是必需的：flex 列里 overflow:auto 的子项默认不肯矮于内容，
+           加高行高后小屏上会顶破 .mv-box 的 max-height。 */
+        .mv-list {
+            display: flex; flex-direction: column; gap: 9px;
+            overflow-y: auto; overscroll-behavior: contain; min-height: 0;
+            margin-bottom: 14px; padding-right: 2px;
+        }
+        .mv-row {
+            position: relative; display: flex; align-items: center; gap: 12px;
+            box-sizing: border-box; min-height: 72px;
+            padding: 11px 13px; border-radius: 13px;
+            border: 1px solid var(--border); background: var(--surface2);
+            box-shadow: 0 1px 2px rgba(60, 30, 80, 0.05);   /* 极淡投影：淡紫底上把条目从背景里托起一层 */
+            transition: background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+        }
+        /* 已投：左侧一道渐变竖条 + 紫底 + 极淡投影，让「有内容」和「空位」在质感上分开 */
+        .mv-row.is-voted {
+            background: linear-gradient(100deg, rgba(185,139,224,0.19), rgba(155,138,189,0.06));
+            border-color: rgba(185,139,224,0.34);
+        }
+        .mv-row.is-voted::before {
+            content: ''; position: absolute; left: 0; top: 13px; bottom: 13px; width: 3px;
+            border-radius: 0 3px 3px 0;
+            background: linear-gradient(180deg, #b98be0, #8a68c8);
+        }
+        .mv-row.is-empty { cursor: pointer; }
+        .mv-row.is-empty:hover {
+            border-color: var(--accent); transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(60, 30, 80, 0.10);
+        }
+        .mv-row.is-empty:hover .mv-thumb { border-color: var(--accent); color: var(--accent); }
+        .mv-row.is-blank { opacity: 0.72; }
+
+        .mv-row.is-empty .mv-thumb { color: var(--accent); font-size: 1.05rem; border-style: dashed; border-color: var(--accent-light); }
+
+        .mv-thumb {
+            width: 84px; height: 48px; flex: 0 0 auto; border-radius: 9px; overflow: hidden;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1rem; color: var(--text3); border: 1px solid var(--border);
+            background: linear-gradient(135deg, rgba(185,139,224,0.18), rgba(138,104,200,0.22));
+            box-shadow: 0 2px 7px rgba(60, 30, 80, 0.10);
+            transition: border-color 0.18s ease, color 0.18s ease;
+        }
+        .mv-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+        .mv-main { flex: 1; min-width: 0; }
+        /* 两列网格：左 20px 给奖项图标，奖项名与游戏名共用同一条左基线。
+           之前图标只是行内元素，奖项名被它顶出去 26px，和下面的标题对不齐，左边缘是锯齿状的。 */
+        .mv-main {
+            flex: 1; min-width: 0;
+            display: grid; grid-template-columns: 20px minmax(0, 1fr);
+            column-gap: 7px; align-items: center;
+        }
+        /* 第一行：奖项名占左、状态胶囊贴右 —— 胶囊不再单独当 flex 列飘在行尾，
+           标题因此能拿到整行宽度，右侧那块空白就没了 */
+        .mv-top { grid-column: 2; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+        .mv-award-t {
+            flex: 1; min-width: 0; font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+            font-size: 0.72rem; color: var(--text3); line-height: 1.4; letter-spacing: 0.02em;
+        }
+        /* 奖项图标做成小色块：五行左端有节奏，不至于全是一排裸 emoji */
+        .mv-award {
+            grid-column: 1; grid-row: 1 / span 2; align-self: center;
+            width: 20px; height: 20px; border-radius: 6px;
+            display: inline-flex; align-items: center; justify-content: center;
+            font-size: 0.68rem; font-style: normal; line-height: 1;
+            background: rgba(185, 139, 224, 0.18);
+        }
+        .mv-row.is-voted .mv-award { background: rgba(185, 139, 224, 0.30); }
+        .mv-game {
+            grid-column: 2; margin-top: 3px;
+            font-size: 0.94rem; font-weight: 700; color: var(--text); line-height: 1.35;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .mv-game.is-none { color: var(--text3); font-weight: 500; font-size: 0.88rem; }
+
+        .mv-tag {
+            flex: 0 0 auto; font-size: 0.66rem; font-weight: 700; line-height: 1;
+            padding: 3px 8px; border-radius: 999px; white-space: nowrap; letter-spacing: 0.02em;
+        }
+        /* 只剩「去投 ›」一种：动作提示。已投 / 未投不再出胶囊，避免和行内游戏名、空态文案重复 */
+        .mv-tag.no { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+
+        .mv-empty { text-align: center; padding: 30px 8px 34px; color: var(--text3); }
+        .mv-empty .mv-empty-ico { display: block; font-size: 1.9rem; margin-bottom: 10px; opacity: 0.8; }
+        .mv-empty p { margin: 0; font-size: 0.82rem; line-height: 1.7; }
+
+        /* 页脚加一条分隔线：列表和操作区在视觉上分层，底部不再是一整块平底 */
+        .mv-foot { display: flex; align-items: center; gap: 12px; border-top: 1px solid rgba(155, 138, 189, 0.34); padding-top: 12px; }
+        .mv-count { flex: 1; font-size: 0.73rem; color: var(--text3); line-height: 1.5; }
+        .mv-btn {
+            flex: 0 0 auto; padding: 10px 22px; border-radius: 10px; border: none; cursor: pointer;
+            font-family: inherit; font-size: 0.86rem; font-weight: 700; color: #fff;
+            background: linear-gradient(135deg, #b98be0, #8a68c8);
+            box-shadow: 0 4px 12px rgba(138, 104, 200, 0.28);
+            transition: filter 0.16s ease, box-shadow 0.16s ease;
+        }
+        .mv-btn:hover { filter: brightness(1.08); box-shadow: 0 6px 16px rgba(138, 104, 200, 0.38); }
+
+        /* 列数断点：≥961 固定 5 列（单卡约 200px），窄屏整列降档；
+           ≤620 改用 auto-fill(150px)，让 3→2 列之间平滑过渡，不出现“突然一张卡变得巨大”。
+           每档都由 1fr 拉满，右侧不留空档。 */
+        @media (max-width: 960px) { .vote-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+        @media (max-width: 780px) {
+            .vote-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+        }
+        @media (max-width: 620px) {
+            .vote-grid { grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
+            .vote-page { padding: 14px 14px 44px; }
+            .vote-hero { padding: 26px 20px 24px; }
+            .vote-hero h1 { font-size: 1.4rem; }
+            .vote-card .vc-title { font-size: 0.79rem; min-height: 2.6em; }
+            .vote-card .vc-meta { font-size: 0.68rem; gap: 6px; }
+            .vote-card .vc-actions { gap: 6px; }
+            .vote-card .vc-detail { padding: 5px 7px; font-size: 0.71rem; }
+            .vote-card .vc-vote { padding: 6px 12px; font-size: 0.74rem; }
+            .vote-confirm-box { padding: 18px 18px 16px; }
+            .vcf-game img { width: 68px; height: 38px; }
+            .mv-box { padding: 18px 16px 14px; border-radius: 18px; }
+            .mv-sum { padding: 10px 12px; gap: 10px; margin: 13px 0 12px; border-radius: 12px; }
+            .mv-sum-n b { font-size: 1.42rem; }
+            .mv-sum-line { font-size: 0.7rem; }
+            .mv-thumb { width: 66px; height: 38px; border-radius: 8px; }
+            .mv-row { padding: 10px; gap: 10px; min-height: 64px; border-radius: 11px; }
+            .mv-award { font-size: 0.68rem; }
+            .mv-game { font-size: 0.86rem; }
+            .mv-tag { font-size: 0.62rem; padding: 3px 7px; }
+            .mv-foot { gap: 10px; }
+            .mv-count { font-size: 0.7rem; }
+            .mv-btn { padding: 9px 18px; font-size: 0.82rem; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 顶部回站导航（轻量） -->
+    <div class="vote-userbar" style="max-width:1100px; margin:0 auto; padding:14px 22px 0;">
+        <a href="index.html" style="color:var(--accent); text-decoration:none; font-weight:600;">← 返回 Her Lens</a>
+        <span style="flex:1;"></span>
+        <!-- 登录态是本地读取，通常几十毫秒就定；先写「···」而不是「未登录」，
+             避免已登录的人看到一下「未登录」再跳成邮箱 -->
+        <span id="voteUserText">···</span>
+        <!-- 我的投票总结入口：登录且已答题（或活动已结束）才显示，徽章是已投项数 -->
+        <button class="vu-mine" id="voteMineBtn" type="button" style="display:none;">
+            <span class="vu-mine-ico">🗳</span><span>我的投票</span>
+            <em class="vu-mine-badge" id="voteMineBadge">0/5</em>
+        </button>
+        <button class="vu-logout" id="voteLogoutBtn" style="display:none;">退出</button>
+    </div>
+
+    <main class="vote-page">
+        <!-- 活动头部 -->
+        <div class="vote-hero">
+            <span class="vote-hero-badge" id="voteHeroBadge">🏆 投票进行中</span>
+            <h1>2026 女性主角游戏年度票选</h1>
+            <p id="voteHeroDesc">五个奖项，各选一款，投给这一年你最想记住的那一个。</p>
+            <p style="font-size:0.82rem; opacity:0.8;" id="voteHeroDeadline">投票截止 2027 年 1 月 5 日 23:59</p>
+        </div>
+
+        <!-- 赛道切换 -->
+        <div class="vote-tabs" id="voteTabs"></div>
+
+        <!-- 说明条 -->
+        <div class="vote-note" id="voteNote"></div>
+
+        <!-- 搜索 + 计数（列表较多时出现） -->
+        <div class="vote-toolbar" id="voteToolbar" style="display:none;">
+            <div class="vote-search-wrap">
+                <span class="vote-search-icon">🔍</span>
+                <input type="text" id="voteSearch" placeholder="搜索游戏名…" autocomplete="off" />
+            </div>
+            <span class="vote-count-text" id="voteCountText"></span>
+        </div>
+
+        <!-- 游戏卡片墙（多列并排） -->
+        <!-- 加载骨架写在 HTML 里：正文一到就有占位，不用等 supabase-js 解析完。
+             10 张 = PC 的 5 列铺两行，和真卡同宽同高。 -->
+        <div id="voteContent" class="vote-grid">
+            <div class="vote-sk-status">
+                <span class="sk-dot"></span><span class="sk-text">正在准备投票活动…</span>
+            </div>
+        </div>
+        <script>
+            (function () {
+                var box = document.getElementById('voteContent');
+                if (!box) return;
+                var one = '<div class="vote-card is-sk"><div class="vc-cover"></div>'
+                    + '<div class="vc-info"><div class="sk-line w-85"></div><div class="sk-line w-45 short"></div>'
+                    + '<div class="sk-btn"></div></div></div>';
+                var out = '';
+                for (var i = 0; i < 10; i++) out += one;
+                box.insertAdjacentHTML('beforeend', out);
+            })();
+        </script>
+
+        <!-- 分页条 -->
+        <div class="vote-pager" id="votePager"></div>
+    </main>
+
+    <!-- 投票确认弹窗（点「投票」后先确认，避免误投） -->
+    <div class="vote-confirm-overlay" id="voteConfirmOverlay" role="dialog" aria-modal="true" aria-labelledby="vcfTitle">
+        <div class="vote-confirm-box">
+            <h3 id="vcfTitle">确认投票</h3>
+            <div class="vcf-game">
+                <img id="vcfCover" alt="" referrerpolicy="no-referrer" />
+                <div class="vcf-game-name" id="vcfGameName"></div>
+            </div>
+            <p class="vcf-sub" id="vcfSub"></p>
+            <div class="vcf-actions">
+                <button class="vcf-cancel" id="vcfCancel" type="button">再想想</button>
+                <button class="vcf-ok" id="vcfOk" type="button">确认投票</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 我的投票总结（浮窗，不新建页面）：五个奖项各自投给了谁，一屏看完 -->
+    <div class="mv-overlay" id="myVotesOverlay" role="dialog" aria-modal="true" aria-labelledby="mvTitle">
+        <div class="mv-box" role="document">
+            <button class="mv-close" id="mvClose" type="button" aria-label="关闭">✕</button>
+            <div class="mv-head">
+                <h3 id="mvTitle">我的投票</h3>
+                <p class="mv-sub" id="mvSub">2026 女性主角游戏年度票选</p>
+            </div>
+            <div class="mv-sum">
+                <div class="mv-sum-n"><b id="mvSumNum">0</b><i>/5</i></div>
+                <div class="mv-sum-side">
+                    <div class="mv-progress" id="mvProgress" aria-hidden="true">
+                        <span></span><span></span><span></span><span></span><span></span>
+                    </div>
+                    <p class="mv-sum-line" id="mvSumLine">五个奖项，各选一款</p>
+                </div>
+            </div>
+            <div class="mv-list" id="mvList"></div>
+            <div class="mv-foot">
+                <span class="mv-count" id="mvCount"></span>
+                <button class="mv-btn" id="mvDone" type="button">继续投票</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 登录/注册弹窗 -->
+    <div class="vote-auth-overlay" id="voteAuthOverlay">
+        <div class="vote-auth-box">
+            <button class="va-close" id="voteAuthClose">✕</button>
+            <h2 id="vaTitle">欢迎回来</h2>
+            <p class="va-sub" id="vaSub">登录后即可投票</p>
+            <div id="vaLoginForm">
+                <div class="form-group"><label>邮箱</label><input type="email" id="vaLoginEmail" placeholder="you@example.com" autocomplete="username" /></div>
+                <div class="form-group"><label>密码</label><input type="password" id="vaLoginPw" placeholder="密码" autocomplete="current-password" /></div>
+                <button class="va-btn" id="vaLoginBtn">登录</button>
+            </div>
+            <div id="vaRegisterForm" style="display:none;">
+                <div class="form-group"><label>邮箱</label><input type="email" id="vaRegEmail" placeholder="you@example.com" autocomplete="email" /></div>
+                <div class="form-group"><label>密码（至少6位）</label><input type="password" id="vaRegPw" placeholder="设置密码" autocomplete="new-password" /></div>
+                <button class="va-btn" id="vaRegisterBtn">注册</button>
+            </div>
+            <div class="va-msg" id="vaMsg"></div>
+            <div class="va-switch" id="vaSwitch">
+                <span id="vaSwitchText">还没有账号？</span> <a id="vaSwitchLink">立即注册</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function () {
+        'use strict';
+
+        var SUPABASE_URL = 'https://tydbvpmigvzsnlmsjuby.supabase.co';
+        var SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR5ZGJ2cG1pZ3Z6c25sbXNqdWJ5Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE3MjkwMTIsImV4cCI6MjA5NzMwNTAxMn0.AyMX8M24S3biHmmE2DMEPk9Ti93w0VHooQl5ox5YL2g';
+        var EVENT_YEAR = 2026;
+        var EVENT_END_AT = '2027-01-05T23:59:59+08:00';
+        var PAGE_SIZE = 60;   // 每页卡片数（最期待赛道 300+ 款，必须分页）
+
+        var AWARDS = [
+            { key: 'best_overall',      label: '年度最佳', emoji: '🏆', desc: '不论维度，整体最打动你的一款' },
+            { key: 'best_story',        label: '最佳剧情', emoji: '📖', desc: '剧本、叙事、人物弧光最让你难忘的一款' },
+            { key: 'best_gameplay',     label: '最佳玩法', emoji: '🎮', desc: '机制、手感、可玩性最出色的一款' },
+            { key: 'best_art',          label: '最佳美术', emoji: '🎨', desc: '画面、风格、演出表现力最惊艳的一款' },
+            { key: 'most_anticipated',  label: '最期待新作', emoji: '⏳', desc: '尚未发售、你最翘首以盼的一款' }
+        ];
+
+        var state = {
+            client: null,
+            user: null,
+            event: null,
+            currentAward: 0,
+            games: [],          // 当前赛道候选游戏
+            myVotes: {},        // award_type -> game_id
+            results: {},        // award_type -> { game_id: count }  (投票期隐藏，结束后才拉)
+            authMode: 'login',
+            cache: {},          // award_key -> [games]，每赛道只拉一次
+            search: '',         // 当前搜索词
+            page: 1,            // 当前页码（从 1 起）
+            playedSet: null,    // Set<number> 本人标记过「玩过」的 game_id（本地 ∪ 云端）
+            // 是否已通过站内知识答题（投票前置条件，与评论 / 评分同口径）
+            quizPassed: false,
+            // vote_events 的请求状态：loading（还没回来，继续铺骨架）/ ok / fail（真的拿不到）
+            // 没有这个的话，登录态先到时会误报「活动信息没加载出来」
+            eventState: 'loading'
+        };
+
+        var $ = function (id) { return document.getElementById(id); };
+
+        function getClient() {
+            if (state.client) return state.client;
+            if (window.supabase && window.supabase.createClient) {
+                state.client = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+                    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
+                });
+            }
+            return state.client;
+        }
+
+        function escapeHTML(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+
+        function isEnded() {
+            return Date.now() >= new Date(EVENT_END_AT).getTime();
+        }
+
+        // ---------- 登录态 ----------
+        function updateUserBar() {
+            var u = state.user;
+            $('voteUserText').textContent = u ? (u.email || '已登录') : '未登录';
+            $('voteLogoutBtn').style.display = u ? '' : 'none';
+            updateMineEntry();   // 入口按钮的显隐与「已投 N/5」跟着登录态走
+        }
+
+        function openAuth(mode) {
+            state.authMode = mode || 'login';
+            $('vaMsg').textContent = '';
+            $('vaLoginEmail').value = '';
+            $('vaLoginPw').value = '';
+            $('vaRegEmail').value = '';
+            $('vaRegPw').value = '';
+            if (state.authMode === 'login') {
+                $('vaTitle').textContent = '欢迎回来';
+                $('vaSub').textContent = '登录后即可投票';
+                $('vaLoginForm').style.display = '';
+                $('vaRegisterForm').style.display = 'none';
+                $('vaSwitchText').textContent = '还没有账号？';
+                $('vaSwitchLink').textContent = '立即注册';
+            } else {
+                $('vaTitle').textContent = '注册账号';
+                $('vaSub').textContent = '注册后即可投票';
+                $('vaLoginForm').style.display = 'none';
+                $('vaRegisterForm').style.display = '';
+                $('vaSwitchText').textContent = '已有账号？';
+                $('vaSwitchLink').textContent = '去登录';
+            }
+            $('voteAuthOverlay').classList.add('show');
+        }
+        function closeAuth() { $('voteAuthOverlay').classList.remove('show'); }
+
+        async function doLogin() {
+            var client = getClient();
+            if (!client) { setMsg('初始化失败，请刷新重试'); return; }
+            var email = $('vaLoginEmail').value.trim();
+            var pw = $('vaLoginPw').value;
+            if (!email || !pw) { setMsg('请输入邮箱和密码'); return; }
+            var r = await client.auth.signInWithPassword({ email: email, password: pw });
+            if (r.error) { setMsg('登录失败：' + (r.error.message || '请检查邮箱密码')); return; }
+            closeAuth();
+            await onAuthChanged();
+        }
+
+        async function doRegister() {
+            var client = getClient();
+            if (!client) { setMsg('初始化失败，请刷新重试'); return; }
+            var email = $('vaRegEmail').value.trim();
+            var pw = $('vaRegPw').value;
+            if (!email || !pw) { setMsg('请输入邮箱和密码'); return; }
+            if (pw.length < 6) { setMsg('密码至少 6 位'); return; }
+            var r = await client.auth.signUp({ email: email, password: pw });
+            if (r.error) { setMsg('注册失败：' + (r.error.message || '请稍后再试')); return; }
+            if (r.data && r.data.session) {
+                closeAuth();
+                await onAuthChanged();
+            } else {
+                // 需要邮箱验证
+                $('vaTitle').textContent = '验证邮件已发送';
+                $('vaSub').textContent = '请查收邮箱，点击验证链接完成注册';
+                $('vaLoginForm').style.display = 'none';
+                $('vaRegisterForm').style.display = 'none';
+                $('vaSwitch').style.display = 'none';
+            }
+        }
+
+        function setMsg(t) { $('vaMsg').textContent = t || ''; }
+
+        /* ---------- 投票二次确认 ----------
+           点「投票」不直接落库，先弹一张确认卡（带封面和游戏名），确认后才写。
+           返回 Promise<boolean>：确认 = true，取消/点遮罩/Esc = false。 */
+        var _confirmResolve = null;
+
+        function askConfirm(opt) {
+            return new Promise(function (resolve) {
+                $('vcfTitle').textContent = opt.title || '确认投票';
+                $('vcfGameName').textContent = opt.game || '';
+                $('vcfSub').innerHTML = opt.sub || '';
+                $('vcfOk').textContent = opt.ok || '确认投票';
+
+                var cv = $('vcfCover');
+                if (opt.cover) {
+                    cv.style.display = '';
+                    cv.onerror = function () { cv.style.display = 'none'; };
+                    cv.src = opt.cover;
+                } else {
+                    cv.style.display = 'none';
+                    cv.removeAttribute('src');
+                }
+
+                _confirmResolve = resolve;
+                var ov = $('voteConfirmOverlay');
+                ov.classList.add('show');
+                setTimeout(function () {
+                    try { $('vcfOk').focus({ preventScroll: true }); } catch (e) { $('vcfOk').focus(); }
+                }, 40);
+            });
+        }
+
+        function closeConfirm(val) {
+            $('voteConfirmOverlay').classList.remove('show');
+            var r = _confirmResolve;
+            _confirmResolve = null;
+            if (r) r(!!val);
+        }
+
+        /* 点卡片上的「投票」：已投给同一款直接返回，否则先确认再写 */
+        async function onVoteClick(a, g, cardEl) {
+            if (isEnded()) return;
+            var prevId = state.myVotes[a.key];
+            var same = (prevId != null && String(prevId) === String(g.id));
+            if (same) return;              // 按钮此时已 disabled，双保险
+
+            var isChange = (prevId != null);
+            var prevTitle = '';
+            if (isChange) {
+                // 从该奖项全量候选里找旧票对应的游戏名
+                var old = (state.games || []).filter(function (x) {
+                    return String(x.id) === String(prevId);
+                })[0];
+                prevTitle = old ? old.title : '';
+            }
+
+            var sub = isChange
+                ? ('这个奖项你已经投过《' + escapeHTML(prevTitle || '另一款') + '》，' +
+                   '确认后改为投给这一款，<b>旧票会被替换</b>。')
+                : ('这个奖项每人一票，投出后仍可改投。' +
+                   '<b>「' + escapeHTML(a.label) + '」</b>整场只有一票。');
+
+            var ok = await askConfirm({
+                title: isChange ? '确认改投' : '确认投票',
+                game: g.title,
+                cover: g.cover || '',
+                sub: sub,
+                ok: isChange ? '确认改投' : '确认投票'
+            });
+            if (!ok) return;
+
+            castVote(a.key, g.id, cardEl);
+        }
+
+        // ---------- 数据加载 ----------
+        /* vote_events 的 10 分钟本地缓存：回访不必再等这一趟。
+           只用于 event.id / title / end_at 的展示与写票的 event_id；
+           「投票是否已结束」由前端常量 isEnded() 判断，不依赖它，
+           所以活动状态变化不会因为缓存而滞后。 */
+        var EVENT_CACHE_KEY = 'herlens_vote_event_v1';
+        var EVENT_CACHE_TTL = 10 * 60 * 1000;
+
+        async function loadEvent() {
+            var client = getClient();
+            if (!client) return null;
+            try {
+                var c = JSON.parse(localStorage.getItem(EVENT_CACHE_KEY) || 'null');
+                if (c && c.ts && Date.now() - c.ts < EVENT_CACHE_TTL && c.ev && c.ev.id) return c.ev;
+            } catch (e) { /* 坏数据当没有 */ }
+            var r = await client.from('vote_events').select('id, year, title, status, end_at')
+                .eq('year', EVENT_YEAR).order('created_at', { ascending: false }).limit(1);
+            if (r.error) {
+                // 表不存在：提示需先执行建表 SQL
+                console.error('[vote] vote_events 查询失败：', r.error.message);
+                return null;
+            }
+            var ev = (r.data && r.data[0]) || null;
+            if (ev) {
+                try { localStorage.setItem(EVENT_CACHE_KEY, JSON.stringify({ ts: Date.now(), ev: ev })); }
+                catch (e) { /* 配额满就算了 */ }
+            }
+            return ev;
+        }
+
+        /**
+         * 取赛道候选游戏。
+         * 【硬性入围条件】heroineType ∈ ('固定女主', '双女主', '动物女主')，其余分类（可选女主 /
+         *   无明确性别默认女 / 多主角含女主）以及 heroineType 为空的一律不入围。
+         *
+         * anticipate=true → 「最期待新作」：所有**未发售**的入围游戏（isReleased=false）。
+         *   ⚠️ 绝不能加 releaseDate 的 2026 限制：实测未发售里绝大多数发售日为空（待定）、
+         *   按 2026 筛会漏掉几百款。
+         * anticipate=false → 四个已发售赛道：2026 年发售（releaseDate 落 2026）。
+         */
+        /* 候选池的本地缓存：回访、切页、切赛道都不再等网络。
+           15 分钟 TTL；写入失败一律忽略（不影响主流程）。
+           ⚠️ 改动候选条件（例如再加一个 heroineType）时把 POOL_CACHE_VER 加 1，
+           否则本机旧缓存会继续按老条件出结果。 */
+        var POOL_CACHE_KEY = 'herlens_vote_games_v1';
+        var POOL_CACHE_VER = 2;      // v2：候选排除 isDraft=true（导入/投稿缓冲区里的草稿）
+        var POOL_CACHE_TTL = 15 * 60 * 1000;
+
+        function readPoolCache(anticipate) {
+            try {
+                var o = JSON.parse(localStorage.getItem(POOL_CACHE_KEY) || 'null');
+                if (!o || o.v !== POOL_CACHE_VER) return null;
+                if (!o.ts || Date.now() - o.ts > POOL_CACHE_TTL) return null;
+                var list = anticipate ? o.anticipated : o.released;
+                if (!list || !list.length) return null;
+                // 收发日期是字符串、id 是数字，JSON 往返后类型不变，可直接用
+                return list;
+            } catch (e) { return null; }
+        }
+
+        function writePoolCache(anticipate, list) {
+            try {
+                var o = JSON.parse(localStorage.getItem(POOL_CACHE_KEY) || 'null');
+                if (!o || o.v !== POOL_CACHE_VER) {
+                    o = { v: POOL_CACHE_VER, ts: 0, released: null, anticipated: null };
+                }
+                if (anticipate) o.anticipated = list; else o.released = list;
+                o.ts = Date.now();
+                localStorage.setItem(POOL_CACHE_KEY, JSON.stringify(o));
+            } catch (e) { /* 配额满就当没缓存 */ }
+        }
+
+        /* 候选查询的构造：抽出来是为了「isDraft 列不存在」时能重建一次查询。
+           ★ 必须排除 isDraft=true —— 那是导入 / 用户投稿进「缓冲区」的草稿，
+             信息还没完善、也还没上架，实测未发售池 254 款里有 48 款是这种草稿。 */
+        var _draftFilterMissing = false;
+
+        function buildGamesQuery(anticipate, withDraftFilter) {
+            var q = getClient().from('games')
+                .select('id, title, cover, releaseDate, isReleased')
+                .not('id', 'in', '(1,2)')
+                // ★ 只收固定女主 / 双女主 / 动物女主（null / 空 / 其他分类全部排除）
+                .in('heroineType', ['固定女主', '双女主', '动物女主']);
+            if (withDraftFilter) q = q.eq('isDraft', false);
+            if (anticipate) {
+                // 所有未发售的入围游戏，不设任何日期条件
+                q = q.eq('isReleased', false);
+            } else {
+                // 2026 已发售
+                q = q.eq('isReleased', true)
+                    .gte('releaseDate', '2026-01-01')
+                    .lte('releaseDate', '2026-12-31');
+            }
+            return q.order('id', { ascending: false });
+        }
+
+        async function loadGames(anticipate) {
+            var client = getClient();
+            if (!client) return [];
+            var cached = readPoolCache(anticipate);
+            if (cached) return cached;            // 命中本地 → 0 请求
+            var withDraft = !_draftFilterMissing;
+            var q = buildGamesQuery(anticipate, withDraft);
+            var all = [];
+            var offset = 0, PAGE = 1000;
+            while (true) {
+                var r = await q.range(offset, offset + PAGE - 1);
+                if (r.error) {
+                    // 只有 isDraft 条件导致的结构错才降级重试（未执行 add_is_draft_column.sql 的环境）
+                    if (withDraft && (r.error.code === '42703' || /isDraft/i.test(r.error.message || ''))) {
+                        _draftFilterMissing = true;
+                        withDraft = false;                 // 防止反复重建
+                        console.warn('[vote] games.isDraft 列不存在，候选未过滤草稿（建议执行 add_is_draft_column.sql）');
+                        q = buildGamesQuery(anticipate, false);
+                        all = []; offset = 0;
+                        continue;
+                    }
+                    console.error('[vote] games 查询失败：', r.error.message);
+                    break;
+                }
+                var rows = r.data || [];
+                all = all.concat(rows);
+                if (rows.length < PAGE) break;
+                offset += PAGE;
+            }
+            if (all.length) writePoolCache(anticipate, all);
+            return all;
+        }
+
+        // 全站统一排序：发售日期早的在前（2026-01 早于 2026-12），
+        // 同一天按 id 倒序（新收录的在前），发售日待定的（releaseDate 为空）一律排最后。
+        // 已发售的 5 个奖项与「最期待」共用这一套 —— 后者日期空的多，正好落到末尾。
+        function sortByRelease(list) {
+            return list.slice().sort(function (x, y) {
+                var dx = x.releaseDate || '';
+                var dy = y.releaseDate || '';
+                if (dx && dy) {
+                    if (dx !== dy) return dx < dy ? -1 : 1;
+                    return Number(y.id) - Number(x.id);
+                }
+                if (dx && !dy) return -1;
+                if (!dx && dy) return 1;
+                return Number(y.id) - Number(x.id);
+            });
+        }
+
+        /* 带缓存的取数。
+           【关键】四个已发售奖项（年度最佳/剧情/玩法/美术）的候选池**完全同一批**
+           （都是 2026 年发售的入围作品），以前按 awardKey 各存一份 → 每切一次赛道
+           就要重新拉一次全量（约 65KB / 1.5s）。现在改成两个槽位：
+             released     ← 四个已发售奖项共用
+             anticipated  ← 最期待新作独占
+           切换赛道 0 请求。_poolPending 做 in-flight 去重，登录态事件
+           （INITIAL_SESSION）会额外触发 renderAll，没有它同一池会拉两遍。 */
+        var RELEASED_AWARD_KEYS = ['best_overall', 'best_story', 'best_gameplay', 'best_art'];
+        var _poolPending = {};   // 'released' | 'anticipated' → Promise
+
+        function getGamesFor(awardKey) {
+            if (state.cache[awardKey]) return Promise.resolve(state.cache[awardKey]);
+            var anticipate = (awardKey === 'most_anticipated');
+            var slot = anticipate ? 'anticipated' : 'released';
+            if (_poolPending[slot]) return _poolPending[slot];
+
+            var p = loadGames(anticipate).then(function (games) {
+                games = sortByRelease(games);
+                cacheVoteMeta(games);   // 顺带把标题/封面存下来，「我的投票」跨赛道也能直接显示
+                var keys = anticipate ? ['most_anticipated'] : RELEASED_AWARD_KEYS;
+                keys.forEach(function (k) { state.cache[k] = games; });
+                delete _poolPending[slot];
+                return games;
+            });
+            p.catch(function () {
+                if (_poolPending[slot] === p) delete _poolPending[slot];   // 失败别把池锁死
+            });
+            _poolPending[slot] = p;
+            return p;
+        }
+
+        /* 「我的票」提前发出去：只要知道登录态就查，不等活动信息（event_id 后面客户端过滤）。
+           好处是候选池第一次上屏时置顶就已生效，不会画完再重排、整片卡片窜一位。 */
+        var _votesPending = null;
+        function prefetchMyVotes() {
+            if (_votesPending) return _votesPending;
+            var client = getClient();
+            if (!client || !state.user) return null;
+            // 包一层真 Promise：同一份数据被 await / then 多次也只发一次请求
+            _votesPending = Promise.resolve(
+                client.from('votes').select('event_id, award_type, game_id').eq('user_id', state.user.id)
+            );
+            return _votesPending;
+        }
+
+        async function loadMyVotes() {
+            if (!state.user || !state.event) { state.myVotes = {}; return; }
+            var before = Object.assign({}, state.myVotes);
+            var p = prefetchMyVotes();
+            var r = p ? await p : { data: [] };
+            state.myVotes = {};
+            (r.data || []).forEach(function (v) {
+                // 预取不分活动，这里按当前活动筛（历史活动可能有别的票）
+                if (String(v.event_id) === String(state.event.id)) state.myVotes[v.award_type] = v.game_id;
+            });
+            updateMineEntry();
+            if ($('myVotesOverlay').classList.contains('show')) renderMyVotes();   // 票晚到：浮窗开着就补一次
+            redrawIfPickChanged(before);
+        }
+
+        /* 票通常比候选池晚到（候选先上屏，票再查出来）。当前赛道的票一变，
+           「置顶」顺序就得跟着重画一次 —— 否则第一张永远是发售最早的那款，
+           自己投的那款被埋在第 8 张。只在列表已经画出来时重画：
+           还没画出来时 renderAll 本来就会带上新票，不必多画一遍。 */
+        function redrawIfPickChanged(before) {
+            var key = AWARDS[state.currentAward].key;
+            if (String(before[key]) === String(state.myVotes[key])) return;
+            redrawList();
+        }
+
+        /* 重画当前列表（保留页码与搜索词）。没画过卡片（骨架 / 登录门）就不动，
+           免得把「去登录」那块占位替换掉。 */
+        function redrawList() {
+            var key = AWARDS[state.currentAward].key;
+            if (!state.cache[key]) return;
+            if (!$('voteContent').querySelector('.vote-card')) return;
+            renderList($('voteContent'), AWARDS[state.currentAward], state.cache[key]);
+        }
+
+        /* 置顶卡被挪到列表最前时，如果它不在视野里就滚过去 ——
+           否则卡片凭空消失在页面上方，用户会以为没投上。 */
+        function revealPinnedCard() {
+            var first = $('voteContent').querySelector('.vote-card');
+            if (!first) return;
+            var r = first.getBoundingClientRect();
+            var vh = window.innerHeight || document.documentElement.clientHeight || 0;
+            if (r.top >= 0 && r.bottom <= vh) return;   // 已经在视野里就别动
+            window.scrollTo({ top: Math.max(0, r.top + window.pageYOffset - 130), behavior: 'smooth' });
+        }
+
+        /* ---------- 「玩过的」游戏：用于把候选里自己玩过的排到最前 ----------
+           两个来源合并：
+             ① 本机 localStorage（主页标记玩过时写的 heroineUserData_<uid>.played）→ 即时、无需网络
+             ② 云端 user_played（按 user_id 查）→ 换设备也能拿到
+           任一路失败都 fail-open：只用另一路，不影响投票。 */
+        var _playedCache = { uid: null, set: null, promise: null };
+        var _playedDrawn = -1;   // 上一次画列表时「玩过的」集合大小（云端补充后据此决定是否重排）
+
+        function readLocalPlayed(uid) {
+            var set = new Set();
+            try {
+                var raw = localStorage.getItem('heroineUserData_' + uid);
+                if (!raw) return set;
+                var arr = (JSON.parse(raw) || {}).played || [];
+                arr.forEach(function (x) {
+                    var id = Math.round(Number(x));
+                    if (id > 0) set.add(id);
+                });
+            } catch (e) { /* 本地数据坏了就当没有 */ }
+            return set;
+        }
+
+        function ensurePlayedLoaded() {
+            if (!state.user) {
+                state.playedSet = new Set();
+                return Promise.resolve();
+            }
+            var uid = state.user.id;
+            if (_playedCache.uid === uid && _playedCache.set) {
+                state.playedSet = _playedCache.set;
+                return Promise.resolve();
+            }
+            if (_playedCache.uid === uid && _playedCache.promise) return _playedCache.promise;
+
+            var set = readLocalPlayed(uid);
+            _playedCache = { uid: uid, set: null, promise: null };
+            state.playedSet = set;   // ← 同步先给本机这份，渲染不必等云端（换设备时云端到了再补排）
+
+            var p = (async function () {
+                var client = getClient();
+                if (client) {
+                    var r = await client.from('user_played')
+                        .select('game_id')
+                        .eq('user_id', uid)
+                        .range(0, 1999);
+                    if (r.error) {
+                        // 表/权限异常不影响排序，纯本地兜底
+                        console.warn('[vote] user_played 查询失败，仅用本机记录：', r.error.message);
+                    } else {
+                        (r.data || []).forEach(function (row) {
+                            var id = Math.round(Number(row.game_id));
+                            if (id > 0) set.add(id);
+                        });
+                    }
+                }
+                _playedCache.set = set;
+                _playedCache.promise = null;
+                state.playedSet = set;
+            })();
+            _playedCache.promise = p;
+            return p;
+        }
+
+        function isPlayedGame(g) {
+            return !!(state.playedSet && state.playedSet.has(Math.round(Number(g.id))));
+        }
+
+        async function loadResults() {
+            // 投票期不拉票数（隐藏），结束后才拉
+            if (!isEnded()) { state.results = {}; return; }
+            if (!state.event) return;
+            var client = getClient();
+            var r = await client.from('votes').select('award_type, game_id').eq('event_id', state.event.id);
+            var acc = {};
+            (r.data || []).forEach(function (v) {
+                if (!acc[v.award_type]) acc[v.award_type] = {};
+                acc[v.award_type][v.game_id] = (acc[v.award_type][v.game_id] || 0) + 1;
+            });
+            state.results = acc;
+        }
+
+        // ---------- 渲染 ----------
+        function renderTabs() {
+            var tabs = $('voteTabs');
+            // 结构已在就只同步选中态：首屏同步先画一次，后面 renderAll 再调时不重建按钮
+            // （重建会让正在按的按钮丢掉 :active / 焦点）
+            if (tabs.getAttribute('data-built') === '1' && tabs.children.length === AWARDS.length) {
+                for (var k = 0; k < tabs.children.length; k++) {
+                    tabs.children[k].classList.toggle('active', k === state.currentAward);
+                }
+                return;
+            }
+            tabs.innerHTML = '';
+            AWARDS.forEach(function (a, i) {
+                var b = document.createElement('button');
+                b.className = 'vote-tab' + (i === state.currentAward ? ' active' : '');
+                b.textContent = a.emoji + ' ' + a.label;
+                b.onclick = function () {
+                    if (state.currentAward !== i) {
+                        // 换赛道：清空搜索与页码，避免沿用上一赛道的筛选
+                        state.currentAward = i;
+                        state.search = '';
+                        state.page = 1;
+                        _skStartAt = Date.now();   // 这一轮等待从点击算起（文案才不会沿用上轮的时长）
+                        var si = $('voteSearch');
+                        if (si) si.value = '';
+                    }
+                    renderAll();
+                };
+                tabs.appendChild(b);
+            });
+            tabs.setAttribute('data-built', '1');
+        }
+
+        // 说明条：上行 = 这个奖项是什么；下行 = 候选范围 + 投票规则。
+        // 规则句贴着候选放，上行就不会出现「一句话里既讲奖项又讲规则」。
+        function noteHTML(a, total, ended) {
+            var rule = ended ? '投票已结束，以下按得票排序' : '每个奖项一人一票，投后可改';
+            // 结束态的「以下按得票排序」说的是这份列表本身，仍留在上行
+            var html = '<div class="vote-note-main">' + escapeHTML(a.desc) +
+                       (ended ? ' · ' + escapeHTML(rule) : '') + '</div>';
+            var range = '';
+            if (total != null) {
+                // 最期待新作的奖项句已说明「尚未发售」，这里不再重复「未发售」
+                range = (a.key === 'most_anticipated')
+                    ? '候选 ' + total + ' 款，主角为固定女主、双女主或动物女主'
+                    : '候选 ' + total + ' 款，均为 2026 年发售，主角为固定女主、双女主或动物女主';
+            }
+            // 候选数还没回来时不能把规则句弄丢
+            var sub = range ? escapeHTML(range) : '';
+            if (!ended) {
+                sub += (sub ? '<i class="vote-note-dot">·</i>' : '') +
+                       '<span class="vote-note-rule">' + escapeHTML(rule) + '</span>';
+            }
+            if (sub) html += '<div class="vote-note-sub">' + sub + '</div>';
+            return html;
+        }
+
+        function renderNote(a, total) {
+            $('voteNote').innerHTML = noteHTML(a, total, isEnded());
+        }
+
+        function updateToolbar(total, shown) {
+            var bar = $('voteToolbar');
+            if (total > 20) {
+                bar.style.display = '';
+                $('voteCountText').textContent = state.search.trim()
+                    ? '找到 ' + shown + ' 款 / 共 ' + total + ' 款'
+                    : '共 ' + total + ' 款';
+            } else {
+                bar.style.display = 'none';
+            }
+        }
+
+        /* ---------- 加载骨架 ----------
+           状态条 + 10 张同构占位卡。状态文案按「已经等了多久」分档推进，
+           让用户知道「在等网络」而不是「页面卡死了」。
+           计时基准取脚本执行那一刻（_skStartAt），不是 showVoteSkeleton 被调用的时刻，
+           否则前面等 vote_events 的几百毫秒到几秒不会体现在文案上。 */
+        var _skTimer = null;
+        var _skStartAt = Date.now();
+
+        function skTextFor(ms) {
+            if (ms >= 9000) return '网络有点慢，还在加载，请不要关闭页面';
+            if (ms >= 4000) return '网络有点慢，仍在加载…';
+            if (ms >= 1400) return '正在加载候选游戏…';
+            return '正在准备投票活动…';
+        }
+
+        function voteSkeletonHtml() {
+            var one = '<div class="vote-card is-sk"><div class="vc-cover"></div>' +
+                '<div class="vc-info"><div class="sk-line w-85"></div><div class="sk-line w-45 short"></div>' +
+                '<div class="sk-btn"></div></div></div>';
+            var out = '<div class="vote-sk-status"><span class="sk-dot"></span>' +
+                '<span class="sk-text">' + skTextFor(Date.now() - _skStartAt) + '</span></div>';
+            for (var i = 0; i < 10; i++) out += one;
+            return out;
+        }
+
+        function startVoteSkTicker() {
+            stopVoteSkTicker();
+            _skTimer = setInterval(function () {
+                var el = document.querySelector('#voteContent .vote-sk-status .sk-text');
+                if (!el) { stopVoteSkTicker(); return; }   // 真卡已经画出来了
+                var txt = skTextFor(Date.now() - _skStartAt);
+                if (el.textContent !== txt) el.textContent = txt;
+            }, 500);
+            // 立刻先写一次，别等第一个 500ms，否则静态文案要多停半秒
+            var el0 = document.querySelector('#voteContent .vote-sk-status .sk-text');
+            if (el0) el0.textContent = skTextFor(Date.now() - _skStartAt);
+        }
+
+        function stopVoteSkTicker() {
+            if (_skTimer) { clearInterval(_skTimer); _skTimer = null; }
+        }
+
+        /** 把骨架铺进 voteContent（已有骨架就不重画，避免动画反复重启）
+            ⚠️ 不在这里重置 _skStartAt：首次渲染骨架往往发生在「活动信息刚到」
+            （约 1.5s），此时候选早已在并行路上，重置会让文案又退回「正在准备」。
+            换赛道时由标签点击处重置。 */
+        function showVoteSkeleton() {
+            var box = $('voteContent');
+            if (!box) return;
+            if (!box.querySelector('.vote-card.is-sk')) box.innerHTML = voteSkeletonHtml();
+            $('votePager').innerHTML = '';
+            startVoteSkTicker();
+        }
+
+        function renderContent() {
+            var box = $('voteContent');
+            var a = AWARDS[state.currentAward];
+
+            // ① 活动信息确定拿不到 → 明确报错 + 重新加载（骨架停下来，别无限转）
+            if (!state.event && state.eventState === 'fail') {
+                stopVoteSkTicker();
+                $('voteToolbar').style.display = 'none';
+                $('votePager').innerHTML = '';
+                // 内部提示（要执行的 SQL）只写 console；对外只说人话，并给一个可点的出路
+                box.innerHTML = '<div class="vote-login-hint">活动信息没加载出来，可能是网络问题。' +
+                    '<br><button class="va-btn" onclick="window.__voteReload()">重新加载</button></div>';
+                return;
+            }
+
+            // ② 投票期未登录 → 先给「去登录」，骨架对它没有意义（结束后是公开榜单，不登录也能看）
+            if (!state.user && !isEnded()) {
+                renderLoginGate();
+                return;
+            }
+
+            // ②b 已登录但还没通过答题 → 投票前必须先答题（结束后为公开榜单，不设门槛）
+            if (state.user && !isEnded() && !state.quizPassed) {
+                renderQuizGate();
+                return;
+            }
+
+            // ③ 活动信息还在路上 → 保持骨架
+            if (!state.event) {
+                showVoteSkeleton();
+                return;
+            }
+
+            /* 画列表：先按「本机已有的玩过记录」直接排，不等云端 user_played。
+               云端那份晚到时，只有集合确实变大才重排一次（换设备才发生），
+               同设备上看不到重排闪动。 */
+            function drawList() {
+                stopVoteSkTicker();
+                renderList(box, a, state.games);
+                ensurePlayedLoaded().then(function () {
+                    if (AWARDS[state.currentAward].key !== a.key) return;
+                    if (state.search.trim()) return;              // 搜索中不打断
+                    var size = state.playedSet ? state.playedSet.size : 0;
+                    if (size !== _playedDrawn) renderList(box, a, state.games);
+                });
+            }
+
+            // 已有缓存直接渲染，否则先铺骨架再拉取
+            if (state.cache[a.key]) {
+                state.games = state.cache[a.key];
+                drawList();
+                return;
+            }
+            // 数据还没到：铺满骨架（不是一行小字），并开始推进状态文案
+            showVoteSkeleton();
+            getGamesFor(a.key).then(function (list) {
+                state.games = list;
+                if (AWARDS[state.currentAward].key !== a.key) return;  // 已切到别的奖项
+                drawList();
+            }).catch(function (e) {
+                stopVoteSkTicker();
+                console.error('[vote] 候选加载失败：', e && e.message);
+                box.innerHTML = '<div class="vote-result-empty">候选游戏没加载出来，请检查网络后刷新页面重试。</div>';
+            });
+        }
+
+        // 搜索 → 排序 → 分页 → 渲染
+        function renderList(box, a, allGames) {
+            stopVoteSkTicker();
+            _playedDrawn = state.playedSet ? state.playedSet.size : 0;
+            var ended = isEnded();
+            var results = state.results[a.key] || {};
+            var q = state.search.trim().toLowerCase();
+
+            var filtered = q
+                ? allGames.filter(function (g) { return (g.title || '').toLowerCase().indexOf(q) !== -1; })
+                : allGames.slice();
+
+            // 结束后按票数排序（作用于全量结果，排名才是真的）
+            if (ended) {
+                filtered.sort(function (x, y) { return (results[y.id] || 0) - (results[x.id] || 0); });
+                // 榜单必须按票数，不做「玩过的」前置，也不置顶自己的票，否则名次会失真
+            } else {
+                // 投票期三层：本赛道已投的那一款置顶 → 玩过的 → 其余。
+                // filtered 来自已按发售日期排好的 allGames，filter 保序，
+                // 所以各组内部都仍是「早发售→晚发售」。
+                // 搜索词没匹配到自己的票时就不置顶（它本来也不在 filtered 里）。
+                var pickId = state.myVotes[a.key] != null ? String(state.myVotes[a.key]) : null;
+                var pinned = null, played = [], others = [];
+                filtered.forEach(function (g) {
+                    if (pickId !== null && String(g.id) === pickId) { pinned = g; return; }
+                    (isPlayedGame(g) ? played : others).push(g);
+                });
+                filtered = (pinned ? [pinned] : []).concat(played, others);
+            }
+
+            renderNote(a, allGames.length);
+            updateToolbar(allGames.length, filtered.length);
+
+            if (!filtered.length) {
+                box.innerHTML = '<div class="vote-result-empty">' + (q ? '没有找到匹配的游戏，换个关键词试试。' : '本奖项暂无候选游戏。') + '</div>';
+                $('votePager').innerHTML = '';
+                return;
+            }
+
+            var totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+            if (state.page > totalPages) state.page = totalPages;
+            if (state.page < 1) state.page = 1;
+            var start = (state.page - 1) * PAGE_SIZE;
+            var pageItems = filtered.slice(start, start + PAGE_SIZE);
+
+            paintCards(box, a, pageItems, start);
+            renderPager(totalPages);
+        }
+
+        function renderPager(totalPages) {
+            var pager = $('votePager');
+            if (totalPages <= 1) { pager.innerHTML = ''; return; }
+            var cur = state.page;
+            var html = '<button class="vote-page-btn" data-page="' + (cur - 1) + '"' + (cur <= 1 ? ' disabled' : '') + '>上一页</button>';
+
+            var pages = [];
+            if (totalPages <= 7) {
+                for (var i = 1; i <= totalPages; i++) pages.push(i);
+            } else {
+                pages.push(1);
+                var s = Math.max(2, cur - 2), e = Math.min(totalPages - 1, cur + 2);
+                if (s > 2) pages.push('…');
+                for (var j = s; j <= e; j++) pages.push(j);
+                if (e < totalPages - 1) pages.push('…');
+                pages.push(totalPages);
+            }
+            pages.forEach(function (p) {
+                if (p === '…') {
+                    html += '<span class="vote-page-btn" style="border:none;background:none;cursor:default;">…</span>';
+                } else {
+                    html += '<button class="vote-page-btn' + (p === cur ? ' active' : '') + '" data-page="' + p + '">' + p + '</button>';
+                }
+            });
+            html += '<button class="vote-page-btn" data-page="' + (cur + 1) + '"' + (cur >= totalPages ? ' disabled' : '') + '>下一页</button>';
+            pager.innerHTML = html;
+
+            pager.querySelectorAll('button[data-page]').forEach(function (b) {
+                b.addEventListener('click', function () {
+                    var p = parseInt(b.getAttribute('data-page'), 10);
+                    if (!p || p === state.page) return;
+                    state.page = p;
+                    renderList($('voteContent'), AWARDS[state.currentAward], state.games);
+                    var top = $('voteContent').getBoundingClientRect().top + window.pageYOffset - 130;
+                    window.scrollTo({ top: top, behavior: 'smooth' });
+                });
+            });
+        }
+
+        function paintCards(box, a, items, startIndex) {
+            var myPick = state.myVotes[a.key];
+            var results = state.results[a.key] || {};
+            var ended = isEnded();
+            var anticipate = (a.key === 'most_anticipated');
+
+            box.innerHTML = '';
+
+            items.forEach(function (g, i) {
+                var isVoted = (myPick != null && String(myPick) === String(g.id));
+                var isPlayed = isPlayedGame(g);
+
+                var card = document.createElement('div');
+                card.className = 'vote-card' + (isVoted ? ' is-voted' : '') + (isPlayed ? ' is-played' : '') + (ended ? ' is-ended' : '');
+                card.setAttribute('data-game', g.id);
+
+                // 排名角标：用全量名次（startIndex + 当前序），只在结束后显示
+                var rankHtml = '';
+                if (ended) {
+                    var globalRank = startIndex + i + 1;
+                    if (globalRank <= 3 && (results[g.id] || 0) > 0) {
+                        rankHtml = '<span class="vote-result-rank r' + globalRank + '">' + globalRank + '</span>';
+                    }
+                }
+
+                // 封面：首屏 6 张 eager 抢优先级，其余 lazy（60 张整页加载不卡首屏）
+                var coverInner = '<div class="vc-ph">🎮</div>';
+                if (g.cover) {
+                    coverInner =
+                        '<img src="' + escapeHTML(g.cover) + '" alt="' + escapeHTML(g.title) + '"' +
+                        ' loading="' + (i < 6 ? 'eager' : 'lazy') + '"' +
+                        (i < 6 ? ' fetchpriority="high"' : '') +
+                        ' referrerpolicy="no-referrer"' +
+                        ' onerror="this.parentElement.classList.add(\'no-img\');" />' +
+                        '<div class="vc-ph">🎮</div>';
+                }
+
+                var metaBits = [];
+                var dateTxt = g.releaseDate || (anticipate ? '发售日待定' : '');
+                if (dateTxt) metaBits.push('<span>' + escapeHTML(dateTxt) + '</span>');
+                if (ended) metaBits.push('<span>🏆 ' + (results[g.id] || 0) + ' 票</span>');
+
+                var btnLabel = ended ? '投票已结束' : (isVoted ? '已投给她 ✓' : '投票');
+                // 已投给她 / 已结束 → 按钮禁用，改投只能点另一张卡（避免重复写同一条记录）
+                var voteDisabled = (ended || isVoted);
+
+                // 「看详情」走主页详情弹窗深链（?game=id），新窗口打开，不丢投票页的页码和搜索词
+                var detailHref = 'index.html?game=' + encodeURIComponent(g.id);
+
+                card.innerHTML =
+                    '<div class="vc-cover' + (g.cover ? '' : ' no-img') + '">' +
+                        rankHtml + coverInner +
+                        (isPlayed ? '<span class="vc-chip">✓ 玩过</span>' : '') +
+                        '<span class="vc-pick">✓</span>' +
+                    '</div>' +
+                    '<div class="vc-info">' +
+                        '<div class="vc-title">' + escapeHTML(g.title) + '</div>' +
+                        '<div class="vc-meta">' + metaBits.join('') + '</div>' +
+                        '<div class="vc-actions">' +
+                            '<a class="vc-detail" href="' + escapeHTML(detailHref) + '" target="_blank" rel="noopener"' +
+                                ' title="在新窗口查看《' + escapeHTML(g.title) + '》详情">看详情</a>' +
+                            '<button class="vc-vote" type="button"' + (voteDisabled ? ' disabled' : '') + '>' + btnLabel + '</button>' +
+                        '</div>' +
+                    '</div>';
+
+                // 只有「投票」按钮触发投票（点卡片本身不再投票，必须走确认）
+                var voteBtn = card.querySelector('.vc-vote');
+                if (voteBtn && !voteBtn.disabled) {
+                    voteBtn.addEventListener('click', function (e) {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        onVoteClick(a, g, card);
+                    });
+                }
+
+                box.appendChild(card);
+            });
+        }
+
+        // 投票后只改卡片状态，不整页重绘：不跳滚动、不重载图片
+        function refreshVotedStates(awardKey) {
+            var pick = state.myVotes[awardKey];
+            $('voteContent').querySelectorAll('.vote-card').forEach(function (card) {
+                if (card.classList.contains('is-ended')) return;
+                var on = pick != null && String(pick) === String(card.getAttribute('data-game'));
+                card.classList.toggle('is-voted', on);
+                var b = card.querySelector('.vc-vote');
+                if (!b) return;
+                b.textContent = on ? '已投给她 ✓' : '投票';
+                b.disabled = on;   // 已投的那张不再可点，改投去点别的卡
+            });
+        }
+
+        /* ---------- 我的投票（总结浮窗） ----------
+           数据只有 state.myVotes（award_type → game_id），标题与封面跨赛道取：
+           已加载的候选池顺手写进 _voteMeta；缺的用一次 in('id', …) 补齐。
+           不新建页面、不新建客户端，登录态和票都复用当前 state。 */
+        var _voteMeta = {};          // game_id(string) → { title, cover, releaseDate }
+        var _mvReturnFocus = null;   // 关闭后把焦点还给点开它的按钮
+
+        function cacheVoteMeta(list) {
+            (list || []).forEach(function (g) {
+                if (!g || g.id == null) return;
+                _voteMeta[String(g.id)] = {
+                    title: g.title || '',
+                    cover: g.cover || '',
+                    releaseDate: g.releaseDate || ''
+                };
+            });
+        }
+
+        /** 补齐浮窗里缺的标题/封面（只查缺的那几个 id，一次请求） */
+        async function fetchVoteMeta(ids) {
+            var client = getClient();
+            var need = (ids || []).map(Number).filter(function (n) { return n > 0; });
+            if (!client || !need.length) return;
+            var r = await client.from('games')
+                .select('id, title, cover, releaseDate')
+                .in('id', need);
+            if (r.error) {
+                console.warn('[vote] 我的投票信息查询失败（仍显示 game_id）：', r.error.message);
+                return;
+            }
+            cacheVoteMeta(r.data);
+        }
+
+        function votedCount() {
+            var n = 0;
+            AWARDS.forEach(function (a) { if (state.myVotes[a.key] != null) n++; });
+            return n;
+        }
+
+        /* 入口按钮：登录 +（已答题 或 已结束）才出现；徽章显示已投 N/5。
+           未答题的人的票必然为空，按钮不出现，避免点开一个空浮窗。 */
+        function updateMineEntry() {
+            var btn = $('voteMineBtn');
+            if (!btn) return;
+            var canSee = !!state.user && (isEnded() || state.quizPassed);
+            btn.style.display = canSee ? '' : 'none';
+            if (!canSee) return;
+            var n = votedCount();
+            $('voteMineBadge').textContent = n + '/' + AWARDS.length;
+            btn.classList.toggle('is-full', n >= AWARDS.length);
+            btn.title = n >= AWARDS.length
+                ? '五项都已投出，点这里查看你投给了谁'
+                : '已投 ' + n + ' / ' + AWARDS.length + '，点这里查看你投给了谁';
+        }
+
+        function mvRowHtml(a, i) {
+            var gid = state.myVotes[a.key];
+            var voted = (gid != null);
+            var canVote = !isEnded();      // 结束后未投的行只作展示，不再引导去投
+            var m = voted ? _voteMeta[String(gid)] : null;
+            var title = voted ? ((m && m.title) || '读取中…') : (canVote ? '还没有投' : '没有投这一项');
+            var thumb = (m && m.cover)
+                ? '<img src="' + escapeHTML(m.cover) + '" alt="" referrerpolicy="no-referrer"' +
+                  ' loading="lazy" onerror="this.style.display=\'none\';" />'
+                : (voted ? '🎮' : '＋');
+            // 已投的行不再挂「已投」标记：封面 + 游戏名本身就是结果，重复贴标签只是噪音。
+            // 只有「去投 ›」留着 —— 那是动作提示，不是状态复述。
+            var tag = (!voted && canVote) ? '<span class="mv-tag no">去投 ›</span>' : '';
+            var clickable = (!voted && canVote);
+            return '<div class="mv-row ' + (voted ? 'is-voted' : (clickable ? 'is-empty' : 'is-blank')) + '"' +
+                    (clickable ? ' data-award="' + i + '" role="button" tabindex="0"' : '') + '>' +
+                '<div class="mv-thumb">' + thumb + '</div>' +
+                '<div class="mv-main">' +
+                    '<i class="mv-award">' + a.emoji + '</i>' +
+                    '<div class="mv-top">' +
+                        '<em class="mv-award-t">' + escapeHTML(a.label) + '</em>' + tag +
+                    '</div>' +
+                    '<div class="mv-game' + (voted ? '' : ' is-none') + '">' + escapeHTML(title) + '</div>' +
+                '</div>' +
+            '</div>';
+        }
+
+        function renderMyVotes() {
+            var n = votedCount();
+            var total = AWARDS.length;
+            var ended = isEnded();
+
+            // 副标题只留活动名：票数交给下面的大号「N/5」，两处写同一个数字会互相打架
+            $('mvSub').textContent = '2026 女性主角游戏年度票选';
+
+            var bars = $('mvProgress').children;
+            for (var k = 0; k < bars.length; k++) bars[k].classList.toggle('on', k < n);
+            $('mvSumNum').textContent = n;
+
+            var list = $('mvList');
+            if (!n) {
+                list.innerHTML = '<div class="mv-empty"><span class="mv-empty-ico">🗳</span>' +
+                    (ended
+                        ? '<p>这次没有投出任何一票。<br>榜单已经公布，可以回去看看结果。</p>'
+                        : '<p>还没有投出任何一票。<br>五个奖项各选一款，投票截止前都可以改。</p>') +
+                    '</div>';
+            } else {
+                list.innerHTML = AWARDS.map(mvRowHtml).join('');
+            }
+
+            $('mvSumLine').textContent = ended
+                ? (n ? '投票已结束，你共投出 ' + n + ' 票' : '投票已结束')
+                : (n >= total
+                    ? '已全部投出，等榜单公布'
+                    : (n ? '还剩 ' + (total - n) + ' 项未投' : '还没有投出任何一票'));
+            // 原「投票截止前都可以改投」那句独立提示并入页脚，省掉一行重复信息
+            $('mvCount').textContent = ended
+                ? '结果以最终票数为准'
+                : '截止前都可改投，以最后一次为准';
+            $('mvDone').textContent = ended ? '关闭' : '继续投票';
+
+            // 未投的行：点一下直接切到那个赛道（浮窗关掉，别挡着卡片）
+            list.querySelectorAll('.mv-row.is-empty[data-award]').forEach(function (row) {
+                var go = function () {
+                    var i = parseInt(row.getAttribute('data-award'), 10);
+                    if (isNaN(i) || !AWARDS[i]) return;
+                    closeMyVotes();
+                    if (state.currentAward !== i) {
+                        state.currentAward = i;
+                        state.search = '';
+                        state.page = 1;
+                        _skStartAt = Date.now();
+                        var si = $('voteSearch');
+                        if (si) si.value = '';
+                    }
+                    renderAll();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                };
+                row.addEventListener('click', go);
+                row.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+                });
+            });
+        }
+
+        function openMyVotes() {
+            if (!state.user) { openAuth('login'); return; }
+            // 投票期未答题：入口本来就不显示，这里再挡一次（防旧页面 / 控制台直调）
+            if (!isEnded() && !state.quizPassed) return;
+            _mvReturnFocus = document.activeElement;
+            renderMyVotes();
+            $('myVotesOverlay').classList.add('show');
+            document.body.style.overflow = 'hidden';   // 浮窗期间锁背景滚动
+
+            // 缺标题/封面的票（通常是没打开过的那个赛道）→ 一次补齐后重绘
+            var ids = [];
+            AWARDS.forEach(function (a) {
+                if (state.myVotes[a.key] != null) ids.push(String(state.myVotes[a.key]));
+            });
+            var missing = ids.filter(function (id) { return !_voteMeta[id]; });
+            if (missing.length) fetchVoteMeta(missing).then(renderMyVotes);
+
+            setTimeout(function () {
+                try { $('mvClose').focus({ preventScroll: true }); } catch (e) { $('mvClose').focus(); }
+            }, 40);
+        }
+
+        function closeMyVotes() {
+            $('myVotesOverlay').classList.remove('show');
+            // 别无条件清 body.overflow：登录弹窗 / 确认弹窗可能还开着（全站踩过这个坑）
+            if (!$('voteAuthOverlay').classList.contains('show') &&
+                !$('voteConfirmOverlay').classList.contains('show')) {
+                document.body.style.overflow = '';
+            }
+            if (_mvReturnFocus && _mvReturnFocus.focus) {
+                try { _mvReturnFocus.focus({ preventScroll: true }); } catch (e) { /* 元素可能已不在 */ }
+            }
+            _mvReturnFocus = null;
+        }
+
+        async function castVote(awardType, gameId, cardEl) {
+            var client = getClient();
+            if (!client || !state.user || !state.event) return;
+            // 答题门槛：UI 层面已经拦过一次，这里再判一次，防止用旧页面/脚本绕过
+            if (!state.quizPassed && !hasPassedQuiz(state.user)) {
+                alert('投票前需先完成知识答题');
+                if (window.__voteGoQuiz) window.__voteGoQuiz();
+                return;
+            }
+            // 反脚本：页面加载时间阈值（fail-open）
+            if (window.PAGE_LOAD_TIME && (Date.now() - window.PAGE_LOAD_TIME) < 5000) {
+                alert('操作过快，请稍后再试');
+                return;
+            }
+            if (state.votingNow) return;   // 连点防抖：一次只发一个写入
+            state.votingNow = true;
+
+            var btn = cardEl ? cardEl.querySelector('.vc-vote') : null;
+            if (btn) { btn.classList.add('is-busy'); btn.disabled = true; }
+
+            // 改票 = upsert（同 event+user+award 覆盖 game_id）
+            var r = await client.from('votes').upsert({
+                event_id: state.event.id,
+                user_id: state.user.id,
+                award_type: awardType,
+                game_id: gameId
+            }, { onConflict: 'event_id,user_id,award_type' });
+
+            state.votingNow = false;
+            if (btn) { btn.classList.remove('is-busy'); btn.disabled = false; }
+
+            if (r.error) {
+                console.error('[vote] 投票失败：', r.error);
+                // 权限/结构类错误单独提示，别一律说「稍后再试」（否则排查会被引偏）
+                var msg = '投票失败，请稍后再试';
+                if (r.error.code === '42501') msg = '当前账号没有投票权限';
+                alert(msg);
+                return;
+            }
+            state.myVotes[awardType] = String(gameId);
+            refreshVotedStates(awardType);                       // 即时：这张卡立刻变「已投给她 ✓」
+            // 第 1 页才看得见置顶：重排一次并把它滚进视野。
+            // 更深的页码先不动 DOM（否则这张卡被挪到第 1 页，当场从眼前消失），
+            // 等翻回第 1 页时 renderList 自然会带上新顺序。
+            if (state.page === 1) {
+                redrawList();
+                revealPinnedCard();
+            }
+            updateMineEntry();                                   // 徽章 +N
+            if ($('myVotesOverlay').classList.contains('show')) renderMyVotes();
+        }
+
+        function renderAll() {
+            renderTabs();
+            var a = AWARDS[state.currentAward];
+            // 占位文案：数据到位后 renderList 会补上候选数量
+            if (!state.cache[a.key]) {
+                $('voteNote').innerHTML = noteHTML(a, null, isEnded());
+            }
+            renderContent();
+        }
+
+        // ---------- 主流程 ----------
+        /* 只读本地会话，不主动走网络：登录态先定下来，活动和候选再并行去拉。 */
+        async function readSession() {
+            var client = getClient();
+            if (!client) return null;
+            try {
+                var r = await client.auth.getSession();
+                return (r && r.data && r.data.session) ? r.data.session.user : null;
+            } catch (e) {
+                console.warn('[vote] 读取登录态失败，按未登录处理：', e && e.message);
+                return null;   // fail-open：至少页面能继续走
+            }
+        }
+
+        // 登录 / 注册 / 退出后显式调用：拿到最新会话再定内容
+        async function onAuthChanged() {
+            var client = getClient();
+            if (!client) { renderAll(); return; }
+            var r = await client.auth.getSession();
+            state.user = (r && r.data && r.data.session) ? r.data.session.user : null;
+            state.quizPassed = hasPassedQuiz(state.user);
+            updateUserBar();
+            if (state.user && state.event) await loadMyVotes();
+            renderAll();
+        }
+
+        function loginHintHtml() {
+            return '<div class="vote-login-hint">投票需要先登录。' +
+                '<br><button class="va-btn" onclick="window.__voteOpenAuth(\'login\')">去登录</button></div>';
+        }
+
+        /* ---------- 答题门槛 ----------
+           站内评论 / 评分都要求先通过 quiz.html 的知识答题（js/app.js 的 hasPassedQuiz 同口径），
+           投票同样要求。判定顺序：云端 user_metadata.quiz_passed > 本地 quiz_passed_<uid>。
+           本机会留 quiz_passed_<uid>，所以答完回跳能当场放行，不必等 JWT 刷新。
+           ⚠️ 这是前端门槛（与评论一致）；若要在数据库层强制，得在 votes 的 RLS 里校验 metadata。 */
+        function hasPassedQuiz(user) {
+            if (!user) return false;
+            if (user.user_metadata && user.user_metadata.quiz_passed) return true;
+            try {
+                if (localStorage.getItem('quiz_passed_' + user.id) === 'true') return true;
+            } catch (e) { /* 隐私模式读不到，就按未通过处理 */ }
+            return false;
+        }
+
+        function quizGateHtml() {
+            return '<div class="vote-login-hint">投票前需先完成站内知识答题。' +
+                '共 20 题，答对 16 题即通过，通过后可评论、评分与投票。' +
+                '<br><button class="va-btn" onclick="window.__voteGoQuiz()">去答题</button>' +
+                '<br><span style="font-size:12px;opacity:.72;">答完会自动回到本页，已登录状态不会丢失。</span></div>';
+        }
+
+        /** 已登录但没通过答题：投票期定版为答题入口（结束后是公开榜单，不设门槛） */
+        function renderQuizGate() {
+            stopVoteSkTicker();
+            $('voteToolbar').style.display = 'none';
+            $('votePager').innerHTML = '';
+            $('voteContent').innerHTML = quizGateHtml();
+        }
+
+        /** 未登录时的定版：清掉骨架和分页，直接给一个能点的「去登录」 */
+        function renderLoginGate() {
+            stopVoteSkTicker();
+            $('voteToolbar').style.display = 'none';
+            $('votePager').innerHTML = '';
+            $('voteContent').innerHTML = loginHintHtml();
+        }
+
+        /* 首屏骨架结构（赛道标签 + 说明条）不依赖任何网络请求，脚本一跑就画出来；
+           否则头部之后是一大片空白，等内容到了整页再往下撑一次。 */
+        function renderShell() {
+            renderTabs();
+            var a = AWARDS[state.currentAward];
+            if (!state.cache[a.key]) $('voteNote').innerHTML = noteHTML(a, null, isEnded());
+        }
+
+        /* 事件绑定单独拎出来：全部同步完成，不放在任何 await 之后，
+           弱网时才不会出现「点了没反应」。 */
+        function bindHandlers(client) {
+            client.auth.onAuthStateChange(function (evt, session) {
+                state.user = session ? session.user : null;
+                state.quizPassed = hasPassedQuiz(state.user);   // 换账号后重新判答题状态
+                _votesPending = null;                           // 换账号 → 预取的票作废
+                updateUserBar();
+                if (state.user) {
+                    loadMyVotes().then(function () { renderAll(); });
+                } else {
+                    state.myVotes = {};
+                    renderAll();
+                }
+            });
+
+            $('vaLoginBtn').onclick = doLogin;
+            $('vaRegisterBtn').onclick = doRegister;
+            $('vaSwitchLink').onclick = function () {
+                openAuth(state.authMode === 'login' ? 'register' : 'login');
+            };
+            $('vaSwitch').onclick = function () {};
+            $('voteAuthClose').onclick = closeAuth;
+            $('voteAuthOverlay').addEventListener('click', function (e) {
+                if (e.target === this) closeAuth();
+            });
+
+            // 投票确认弹窗
+            $('vcfOk').onclick = function () { closeConfirm(true); };
+            $('vcfCancel').onclick = function () { closeConfirm(false); };
+            $('voteConfirmOverlay').addEventListener('click', function (e) {
+                if (e.target === this) closeConfirm(false);
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && $('voteConfirmOverlay').classList.contains('show')) {
+                    closeConfirm(false);
+                }
+            });
+
+            // 我的投票浮窗：入口 / 关闭 / 点遮罩 / Esc
+            $('voteMineBtn').onclick = openMyVotes;
+            $('mvClose').onclick = closeMyVotes;
+            $('mvDone').onclick = closeMyVotes;
+            $('myVotesOverlay').addEventListener('click', function (e) {
+                if (e.target === this) closeMyVotes();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && $('myVotesOverlay').classList.contains('show')) closeMyVotes();
+            });
+            $('voteLogoutBtn').onclick = async function () {
+                await client.auth.signOut();
+                if ($('myVotesOverlay').classList.contains('show')) closeMyVotes();
+                state.user = null; state.myVotes = {};
+                state.playedSet = null;
+                _playedCache = { uid: null, set: null, promise: null };
+                _votesPending = null;   // 退出登录：预取的票作废，别被下一个账号复用
+                updateUserBar(); renderAll();
+            };
+
+            // 搜索框（防抖 220ms，重置到第 1 页）
+            var searchTimer = null;
+            var searchEl = $('voteSearch');
+            if (searchEl) {
+                searchEl.addEventListener('input', function () {
+                    var v = this.value;
+                    clearTimeout(searchTimer);
+                    searchTimer = setTimeout(function () {
+                        state.search = v;
+                        state.page = 1;
+                        if (state.cache[AWARDS[state.currentAward].key]) {
+                            renderList($('voteContent'), AWARDS[state.currentAward], state.games);
+                        }
+                    }, 220);
+                });
+            }
+        }
+
+        async function init() {
+            window.PAGE_LOAD_TIME = Date.now();
+            // 暴露给内联 onclick
+            window.__voteOpenAuth = function (mode) { openAuth(mode); };
+            window.__voteReload = function () { location.reload(); };
+            // 答题入口：带上回跳地址，答完由 quiz.js 跳回本页（并带 ?quiz=passed）
+            window.__voteGoQuiz = function () {
+                location.href = 'quiz.html?redirect=' + encodeURIComponent('vote.html');
+            };
+
+            // 从 quiz.html 答完回来：把 ?quiz=passed 从地址栏抹掉，避免刷新后重复提示
+            try {
+                var qs = new URLSearchParams(location.search);
+                if (qs.get('quiz') === 'passed') {
+                    qs.delete('quiz');
+                    history.replaceState(null, '', location.pathname + (qs.toString() ? '?' + qs.toString() : ''));
+                }
+            } catch (e) { /* 老浏览器就算了 */ }
+
+            // 活动头状态（纯本地时间判断，不依赖 event 请求）
+            if (isEnded()) {
+                $('voteHeroBadge').textContent = '🏆 结果已公布';
+                $('voteHeroDesc').textContent = '最终榜单已公布，全部票数公开。';
+                $('voteHeroDeadline').textContent = '投票已于 2027 年 1 月 5 日结束';
+            }
+
+            var client = getClient();
+            if (!client) {
+                $('voteContent').innerHTML = '<div class="vote-login-hint">页面组件没加载出来，请刷新重试。' +
+                    '<br><button class="va-btn" onclick="window.__voteReload()">重新加载</button></div>';
+                return;
+            }
+
+            bindHandlers(client);     // 先绑事件，再谈数据（结构已在解析阶段画好）
+
+            // 活动信息与登录态并行：两个都要，但谁先到谁先用
+            var evP = loadEvent().catch(function (e) {
+                console.error('[vote] 活动信息请求异常：', e && e.message);
+                return null;
+            });
+
+            state.user = await readSession();
+            state.quizPassed = hasPassedQuiz(state.user);
+            updateUserBar();
+
+            // 投票期：未登录 → 去登录；已登录但没答题 → 去答题。两者都不必盯着一屏灰卡等候选
+            if (!isEnded()) {
+                if (!state.user) renderLoginGate();
+                else if (!state.quizPassed) renderQuizGate();
+            }
+
+            /* 本地判定可能滞后（在别的设备刚答完题，JWT 里的 metadata 还没刷新）：
+               后台问一次云端 getUser 校正，不挡渲染。 */
+            if (state.user && !state.quizPassed && !isEnded() && typeof client.auth.getUser === 'function') {
+                client.auth.getUser().then(function (rr) {
+                    var u = rr && rr.data && rr.data.user;
+                    if (u && hasPassedQuiz(u)) {
+                        state.user = u;             // 用刷新后的 user（metadata 已含 quiz_passed）
+                        state.quizPassed = true;
+                        getGamesFor(AWARDS[state.currentAward].key).catch(function () {});
+                        ensurePlayedLoaded();
+                        if (state.event) renderAll();
+                    }
+                }).catch(function () { /* 网络失败按未通过处理 */ });
+            }
+
+            /* 候选池 / 「玩过的」和活动信息**同时**发出去。
+               以前是 await 活动信息（约 1.5s）之后 renderAll 才发起候选请求，
+               首屏等于两段串行，3 秒起步。这里提前发起，renderContent 里
+               拿的是同一个 Promise，不会重复请求。
+               ⚠️ 未登录 / 未答题且投票期不预取：这两类访客只看入口按钮，拉候选纯浪费流量。 */
+            if ((state.user && state.quizPassed) || isEnded()) {
+                prefetchMyVotes();                 // 票与候选同时发，置顶才会赶在第一次上屏
+                getGamesFor(AWARDS[state.currentAward].key).catch(function (e) {
+                    console.error('[vote] 候选预取失败：', e && e.message);
+                });
+                ensurePlayedLoaded();
+            }
+
+            state.event = await evP;
+            state.eventState = state.event ? 'ok' : 'fail';
+            if (!state.event) {
+                renderAll();          // → 活动信息加载失败 + 重新加载
+                return;
+            }
+            await loadResults();
+
+            if (!state.user) {
+                if (isEnded()) renderAll();   // 结束后是公开榜单，不登录也能看
+                return;                       // 未登录视图已定稿，不再重画
+            }
+
+            // 本人票和候选并行拉：票晚到就补一次「已投」标记，不挡卡片上屏
+            // 没通过答题时页面只有答题入口，不必查票；结束后是公开榜单，登录了就能看自己的记录
+            if (state.quizPassed || isEnded()) {
+                loadMyVotes().then(function () {
+                    refreshVotedStates(AWARDS[state.currentAward].key);
+                });
+            }
+            renderAll();
+        }
+
+        // 结构（赛道标签 + 说明条 + 骨架文案）在解析阶段就画好，不等 DOMContentLoaded：
+        // 脚本在 body 末尾，上面的节点都已经在了，早一帧画就少一帧空白
+        renderShell();
+        startVoteSkTicker();
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else { init(); }
+    })();
+    </script>
+</body>
+</html>

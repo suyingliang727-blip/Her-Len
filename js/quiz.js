@@ -546,7 +546,26 @@
         }
     }
 
+    /* 回跳地址：投票页会用 quiz.html?redirect=vote.html 进来，答完回到投票页。
+       只接受**站内相对 .html 路径**，拒绝绝对地址 / 反斜杠 / ../，避免被当成开放跳转。 */
+    function getRedirectTarget() {
+        try {
+            const v = new URLSearchParams(window.location.search).get('redirect');
+            if (!v) return '';
+            if (v.indexOf('..') !== -1 || v.indexOf('\\') !== -1) return '';
+            if (!/^[A-Za-z0-9_\-./]+\.html(\?[A-Za-z0-9_\-=&%.]*)?$/.test(v)) return '';
+            if (/^(?:[a-z]+:)?\/\//i.test(v)) return '';
+            return v;
+        } catch (e) { return ''; }
+    }
+
     function goHome(passed) {
+        const back = getRedirectTarget();
+        if (back) {
+            const join = back.indexOf('?') >= 0 ? '&' : '?';
+            window.location.href = back + (passed ? join + 'quiz=passed' : '');
+            return;
+        }
         if (passed) window.location.href = 'index.html?quiz=passed';
         else window.location.href = 'index.html';
     }

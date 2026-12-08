@@ -3898,14 +3898,102 @@
 
 
             // ================================================================
+            // 首屏骨架屏：让「正在加载」和「卡死了」可以分辨
+            // ================================================================
+            // 骨架卡结构必须和三处保持一致（index.html 内联生成的 / 这里补的 / 重试用的），
+            // 都靠同一个函数出，避免以后改一处忘一处。
+            function skeletonMarkupHtml(n) {
+                var one = '<div class="skeleton-card"><div class="skeleton-cover"></div><div class="skeleton-body">'
+                    + '<div class="skeleton-line w-80"></div><div class="skeleton-line w-60 short"></div>'
+                    + '<div class="skeleton-line w-40 short"></div><div class="skeleton-line w-80 short"></div>'
+                    + '<div class="skeleton-actions"></div></div></div>';
+                var out = '';
+                for (var i = 0; i < (n || 15); i++) out += one;
+                return out;
+            }
+
+            let _skeletonTimers = [];
+
+            /** 按时间推进骨架文案：连接 → 下载 → 数据量大 → 网络慢。
+             *  文案全部是「正在做的事」，不用「请稍候」这种说了等于没说的词。 */
+            function startSkeletonStages(initialText) {
+                stopSkeletonStages();
+                const stages = [
+                    [0, initialText || '正在连接服务器…'],
+                    [1400, '正在加载游戏数据…'],
+                    [3200, '数据量有点大，正在接收…'],
+                    [8000, '网络有点慢，仍在加载…']
+                ];
+                stages.forEach(function (stage) {
+                    _skeletonTimers.push(setTimeout(function () {
+                        const el = document.getElementById('skeletonText');
+                        if (el) el.textContent = stage[1];
+                    }, stage[0]));
+                });
+                // 5s 后才补解释：太快冒出来反而像报错
+                _skeletonTimers.push(setTimeout(function () {
+                    const hint = document.getElementById('skeletonHint');
+                    if (hint) {
+                        hint.textContent = '首次打开要下载整个游戏库，通常 5–10 秒；之后会走本地缓存，快很多。';
+                        hint.classList.add('show');
+                    }
+                }, 5000));
+            }
+
+            function stopSkeletonStages() {
+                _skeletonTimers.forEach(clearTimeout);
+                _skeletonTimers = [];
+            }
+
+            /** 数据还没到、且页面上没有任何卡片时，把骨架恢复成「满屏」状态 */
+            function showGallerySkeleton(initialText) {
+                const grid = cacheEl('galleryGrid');
+                if (!grid) return;
+                if (!grid.querySelector('.skeleton-wrap')) {
+                    grid.innerHTML = '<div class="skeleton-wrap" id="gallerySkeleton" role="status" aria-live="polite">'
+                        + '<div class="skeleton-brand">'
+                        + '<span class="spinner-icon">🐕</span>'
+                        + '<span class="skeleton-brand-text" id="skeletonText">正在加载游戏数据…</span>'
+                        + '<span class="skeleton-hint" id="skeletonHint"></span>'
+                        + '</div>'
+                        + '<div class="skeleton-grid" id="skeletonGrid">' + skeletonMarkupHtml(15) + '</div>'
+                        + '</div>';
+                }
+                grid.classList.add('is-loading');
+                grid.setAttribute('aria-busy', 'true');
+                const no = cacheEl('noResults');
+                if (no) no.style.display = 'none';
+                startSkeletonStages(initialText);
+            }
+
+            /** 首帧真的画完了：撤掉 loading 标记，给容器一次淡入 */
+            function markGalleryReady() {
+                stopSkeletonStages();
+                const grid = cacheEl('galleryGrid');
+                if (!grid) return;
+                grid.removeAttribute('aria-busy');
+                if (grid.classList.contains('is-loading')) {
+                    grid.classList.remove('is-loading');
+                    grid.classList.add('is-loading-done');
+                    setTimeout(function () { grid.classList.remove('is-loading-done'); }, 300);
+                }
+            }
+
+            // ================================================================
             // 数据加载
             // ================================================================
             const STORAGE_KEY = 'heroineGamesDataV2';
             const SETTINGS_KEY = 'heroineGamesSettingsV2';
             const SYNC_META_KEY = 'heroineGamesSyncMetaV2';
-            const SYNC_TTL = 5 * 60 * 1000;
+            // 缓存有效期：原来 5 分钟，等于「用户只要隔 5 分钟回来就重下 2.3MB 全量」，
+            // 弱网下表现为「怎么每次打开都在转圈」。列表对时效不敏感，放到 30 分钟。
+            const SYNC_TTL = 30 * 60 * 1000;
             // isDraft 列不存在时（尚未执行 add_is_draft_column.sql），降级为不带该字段的查询，避免同步报错
             let _isDraftColumnMissing = false;
+            // 首帧是否已经画过：云端首次拉取会自己渲染一次，init 不必再画一遍
+            let _galleryPaintedOnce = false;
+            // 云端是否成功返回过数据 —— 用来区分「还没加载出来」和「真的没有游戏」
+            let _cloudEverLoaded = false;
 
             // 同步状态快照：顶栏「☁️ 已同步」胶囊已撤（入口改到设置页），设置页区块据此渲染
             let _syncState = 'synced';
@@ -4113,11 +4201,11 @@
                         games = normalizeGamesArray(parsed);
                         games = games.filter(g => Number(g.id) !== 1 && Number(g.id) !== 2);
                         if (currentView === 'series') renderSeriesView(); else renderGallery(); // 立即渲染缓存数据
+                        _galleryPaintedOnce = true;
                     } catch (_) { games = []; }
                 }
 
-                // 2. 从云端刷新数据（后台静默更新），仅当缓存过期时执行
-                //    不阻塞 init：立即返回缓存数据，云端到达后再重新渲染
+                // 2. 从云端刷新数据，仅当缓存过期时执行
                 if (SUPABASE_ENABLED && supabaseClient) {
                     let shouldSync = true;
                     try {
@@ -4125,6 +4213,10 @@
                         if (lastSync > 0 && (Date.now() - lastSync) < SYNC_TTL) shouldSync = false;
                     } catch (_) {}
                     if (shouldSync) {
+                        // 🔴 这里必须「不等」云端：await 会把 init 后面的事件绑定（搜索框、
+                        //    筛选、快捷键）一起拖住，弱网下就是「点了没反应」。
+                        //    首访的空态闪一下问题由 renderGallery 的 stillLoading 分支解决
+                        //    —— 云端没回来时保持骨架，不显示「共 0 款 / 没有匹配」。
                         refreshGamesFromCloud().catch(e => console.warn('[Sync] 游戏数据云端刷新失败：', e.message || e));
                     }
                 }
@@ -4136,6 +4228,7 @@
             async function refreshGamesFromCloud() {
                 const freshData = await loadFromSupabase();
                 if (freshData && freshData.length > 0) {
+                    _cloudEverLoaded = true;
                     games = normalizeGamesArray(freshData);
                     games = games.filter(g => Number(g.id) !== 1 && Number(g.id) !== 2);
                     try {
@@ -4143,9 +4236,15 @@
                         localStorage.setItem(SYNC_META_KEY, String(Date.now()));
                     } catch (_) {}
                     if (currentView === 'series') renderSeriesView(); else renderGallery(); // 用新数据重新渲染
+                    _galleryPaintedOnce = true;
                     syncAutoReleasedGames(); // 管理员：把到期未标记的游戏落库为已发售
                     // 云端数据到达后，同步更新页脚游戏数
                     try { if (typeof renderFooterStats === 'function') renderFooterStats(); } catch (_) {}
+                } else if (games.length === 0) {
+                    // 拉不到数据、本机也没有缓存：必须给个明确结果，不能让骨架一直转。
+                    // 此时 _syncState 是 error（或 synced 的空库），renderGallery 会分别给出
+                    // 「没加载出来 + 重新加载」或「没有匹配」，用户至少知道该点哪里。
+                    if (currentView === 'series') renderSeriesView(); else renderGallery();
                 }
             }
 
@@ -4157,15 +4256,7 @@
                     if (tries >= 4) { renderGallery(); return; }
                     tries += 1;
                     setSyncStatus('syncing', '正在展开地图');
-                    const grid = cacheEl('galleryGrid');
-                    if (grid) {
-                        grid.innerHTML = `<div class="skeleton-wrap">
-                            <div class="skeleton-brand">
-                                <span class="spinner-icon">🐕</span>
-                                <span class="skeleton-brand-text">正在加载游戏数据…（第 ${tries} 次）</span>
-                            </div>
-                        </div>`;
-                    }
+                    showGallerySkeleton('正在重新加载…（第 ' + tries + ' 次）');
                     try {
                         await refreshGamesFromCloud();
                         if (games.length === 0 && tries < 4) {
@@ -5341,6 +5432,23 @@
                 requestAnimationFrame(() => { countNum.classList.add('pop'); });
 
                 if (totalCount === 0) {
+                    // 🔴 「还没加载出来」≠「没有游戏」。
+                    //    首次访问时云端数据还在路上，若照常走空态，用户看到的是
+                    //    「共 0 款游戏 / 没有匹配的游戏，请调整筛选条件」——明明什么都没筛选，
+                    //    却被告知去调筛选条件，自然会以为站点坏了。
+                    //    这里保持骨架屏，等云端第一次结果（或超时）再决定显示什么。
+                    const stillLoading = !_cloudEverLoaded
+                        && _syncState === 'syncing'
+                        && !localStorage.getItem(STORAGE_KEY);
+                    if (stillLoading) {
+                        _cardMap.clear();
+                        showGallerySkeleton();
+                        countNum.textContent = '…';
+                        countNum.classList.remove('pop');
+                        no.style.display = 'none';
+                        renderPagination(0);
+                        return;
+                    }
                     grid.innerHTML = '';
                     _cardMap.clear();
                     no.style.display = 'block';
@@ -5557,6 +5665,8 @@
 
                 renderPagination(totalCount);
 
+                // 首帧真的画出来了：撤骨架、清掉计时器、容器淡入一次
+                markGalleryReady();
                 // 分页恢复：等卡片真的渲染出来、页面高度够了再滚回上次位置
                 if (_pendingRestoreY !== null) {
                     const py = _pendingRestoreY;
@@ -18723,17 +18833,9 @@
                     } catch (e) { /* 忽略 */ }
                 })();
 
-                const grid = cacheEl('galleryGrid');
-                if (grid) {
-                    grid.innerHTML = `<div class="skeleton-wrap">
-                        <div class="skeleton-brand">
-                            <span class="spinner-icon">🐕</span>
-                            <span class="skeleton-brand-text">正在加载游戏数据…</span>
-                        </div>
-                        <div class="skeleton-grid">${Array(6).fill('<div class="skeleton-card"><div class="skeleton-cover"></div><div class="skeleton-body"><div class="skeleton-line w-80"></div><div class="skeleton-line w-60 short"></div><div class="skeleton-line w-40 short"></div></div></div>').join('')}
-                        </div>
-                    </div>`;
-                }
+                // 骨架屏已在 HTML 里（正文一到就能看见），这里只接管文案推进；
+                // 若被前面的逻辑清掉了，showGallerySkeleton() 会补一份回来。
+                showGallerySkeleton();
 
                 const [, loadedGames] = await Promise.all([
                     loadCustomTagsFromStorage(),
@@ -18745,11 +18847,15 @@
                 bindGlobalEvents();
                 updateAdminUI();
                 syncAutoReleasedGames(); // 管理员：发售日到期但未标记的游戏自动改为已发售
-                if (currentView === 'series') {
-                    renderSeriesView();
-                } else {
-                    renderGallery();
+                // 云端首次拉取若已画过首帧，这里不再重复渲染（重复渲染会白跑一次 FLIP + 计数跳动）
+                if (!_galleryPaintedOnce) {
+                    if (currentView === 'series') {
+                        renderSeriesView();
+                    } else {
+                        renderGallery();
+                    }
                 }
+                _galleryPaintedOnce = true;
                 updateFilterUI();
                 updateAchievementDot();
 

@@ -6811,7 +6811,10 @@
         }
 
         /* ===== 骨架屏（首屏加载占位，替代纯 spinner） ===== */
+        /* 🔴 .skeleton-wrap 是 .gallery-grid 的子项（grid item），不撑满就会缩成第一列
+           （minmax 240px）的一条窄带 —— 加载时看起来像「页面坏了」。必须跨满整行。 */
         .skeleton-wrap {
+            grid-column: 1 / -1;
             padding: 8px 0 20px;
         }
         .skeleton-brand {
@@ -6830,6 +6833,21 @@
         }
         .skeleton-brand .skeleton-brand-text {
             font-size: .85rem;
+        }
+
+        /* 慢网时补一句解释：让「等一下」和「卡死了」能被区分开 */
+        .skeleton-hint {
+            display: none;
+            max-width: 420px;
+            margin-top: 2px;
+            font-size: .78rem;
+            line-height: 1.6;
+            text-align: center;
+            opacity: .85;
+        }
+
+        .skeleton-hint.show {
+            display: block;
         }
         .skeleton-grid {
             display: grid;
@@ -6875,9 +6893,50 @@
         .skeleton-line.w-80 { width: 80%; }
         .skeleton-line.w-40 { width: 40%; }
         .skeleton-line.short { height: 11px; }
+
+        /* 按钮条：让骨架卡的高度接近真卡，替换时页面不会「长高一截」 */
+        .skeleton-actions {
+            height: 26px;
+            margin-top: 6px;
+            border-radius: 8px;
+            background: linear-gradient(100deg,
+                    rgba(155, 138, 189, 0.10) 40%,
+                    rgba(155, 138, 189, 0.22) 50%,
+                    rgba(155, 138, 189, 0.10) 60%);
+            background-size: 200% 100%;
+            animation: skeletonShimmer 1.4s ease-in-out infinite;
+        }
+
+        /* 骨架 → 真卡：容器整体淡入而不是硬切。
+           ⚠️ 别在 .gallery-card 上挂 animation（会覆盖卡片自己的 opacity/visible 入场机制，
+              折叠线以下的卡片会提前露出来）。 */
+        .gallery-grid.is-loading-done {
+            animation: galleryFadeIn .24s ease both;
+        }
+
+        @keyframes galleryFadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
         @keyframes skeletonShimmer {
             0% { background-position: 200% 0; }
             100% { background-position: -200% 0; }
+        }
+
+        /* 骨架的列数必须跟着 .gallery-grid 的断点走，否则手机上是「骨架 1 列 → 真卡 2 列」，
+           替换那一刻整页重排。手机上也不该铺 15 张：3 行足够示意，再多只是把页面拉长。 */
+        @media (max-width: 768px) {
+            .skeleton-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 12px;
+            }
+            .skeleton-card:nth-child(n+7) { display: none; }
+            .skeleton-brand { margin-bottom: 14px; }
+            .skeleton-wrap { padding: 4px 0 14px; }
+        }
+
+        @media (max-width: 480px) {
+            .skeleton-grid { gap: 10px; }
         }
         @media (prefers-reduced-motion: reduce) {
             .skeleton-cover,
@@ -17749,4 +17808,421 @@
     .pagination-bar .page-step {
         padding: 0 12px;
     }
+}
+
+/* ============================================================
+   ===== ②.5 活动横幅（Steam 风广告牌，2026 年度盛典投票入口） =====
+   ============================================================ */
+.vote-banner {
+    max-width: var(--v3-w);
+    margin: 16px auto 0;
+    padding: 0 20px;
+}
+.vote-banner-link {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    height: 176px;
+    border-radius: 16px;
+    overflow: hidden;
+    cursor: pointer;
+    text-decoration: none;
+    background:
+        radial-gradient(120% 160% at 78% 20%, rgba(155, 138, 189, 0.28), transparent 55%),
+        linear-gradient(120deg, #3a2f4d 0%, #554070 45%, #7e5f9e 100%);
+    box-shadow: 0 8px 28px rgba(60, 30, 80, 0.22);
+    transition: transform 0.22s ease, box-shadow 0.22s ease;
+}
+.vote-banner-link:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 38px rgba(60, 30, 80, 0.30);
+}
+.vote-banner-link:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+/* 宣传态容器（投票期显示） */
+.vote-banner-promo {
+    display: flex;
+    align-items: stretch;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+
+/* 左侧：封面拼贴区（约 34% 宽） */
+.vote-banner-visual {
+    position: relative;
+    flex: 0 0 34%;
+    min-width: 220px;
+    overflow: hidden;
+}
+.vote-banner-tile {
+    position: absolute;
+    width: 46%;
+    aspect-ratio: 16 / 10;
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+.vote-banner-tile img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+}
+.vote-banner-tile-1 { left: 4%;  top: 10%; transform: rotate(-4deg);  z-index: 1; }
+.vote-banner-tile-2 { left: 46%; top: 4%;  transform: rotate(3deg);   z-index: 2; }
+.vote-banner-tile-3 { left: 10%; top: 52%; transform: rotate(2deg);   z-index: 3; }
+.vote-banner-tile-4 { left: 52%; top: 48%; transform: rotate(-3deg);  z-index: 4; }
+.vote-banner-tile.tile-empty {
+    background: linear-gradient(135deg, rgba(155, 138, 189, 0.5), rgba(110, 90, 150, 0.5));
+}
+.vote-banner-tile.tile-empty img { display: none; }
+.vote-banner-shade {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    background: linear-gradient(90deg, transparent 62%, rgba(58, 47, 77, 0.55));
+}
+
+/* 右侧：文字 + CTA */
+.vote-banner-body {
+    position: relative;
+    z-index: 6;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 9px;
+    padding: 20px 28px 20px 8px;
+    color: #fff;
+}
+.vote-banner-badge {
+    align-self: flex-start;
+    font-size: 0.74rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    color: #f3eefe;
+}
+.vote-banner-badge.is-ended {
+    background: rgba(255, 255, 255, 0.10);
+    color: #d8d2e8;
+}
+.vote-banner-title {
+    font-size: 1.5rem;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0.01em;
+    text-shadow: 0 2px 10px rgba(0, 0, 0, 0.28);
+}
+.vote-banner-sub {
+    font-size: 0.86rem;
+    color: rgba(255, 255, 255, 0.82);
+    letter-spacing: 0.01em;
+}
+.vote-banner-cta {
+    align-self: flex-start;
+    margin-top: 4px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    padding: 10px 22px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #b98be0, #8a68c8);
+    color: #fff;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.26);
+    transition: filter 0.18s ease;
+}
+.vote-banner-link:hover .vote-banner-cta {
+    filter: brightness(1.08);
+}
+
+/* 移动端：横幅收窄，拼贴区缩小 */
+@media (max-width: 720px) {
+    .vote-banner-link {
+        height: 148px;
+    }
+    .vote-banner-visual {
+        flex-basis: 40%;
+        min-width: 120px;
+    }
+    .vote-banner-body {
+        padding: 14px 16px 14px 4px;
+        gap: 6px;
+    }
+    .vote-banner-title {
+        font-size: 1.12rem;
+    }
+    .vote-banner-sub {
+        font-size: 0.76rem;
+    }
+    .vote-banner-cta {
+        font-size: 0.82rem;
+        padding: 8px 16px;
+    }
+}
+@media (max-width: 480px) {
+    .vote-banner-visual {
+        display: none;
+    }
+    .vote-banner-link {
+        height: 128px;
+    }
+    .vote-banner-body {
+        padding: 16px;
+    }
+}
+
+/* ---------- 结果态：五赛道冠军榜（活动结束后在横幅位置固定展出） ---------- */
+.vote-banner-result {
+    display: none;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-width: 0;
+}
+/* 结束态：整体切换为榜单，宣传态隐藏 */
+.vote-banner-link.is-result {
+    height: 236px;
+}
+.vote-banner-link.is-result .vote-banner-promo {
+    display: none;
+}
+.vote-banner-link.is-result .vote-banner-result {
+    display: flex;
+}
+
+.vbr-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 20px 9px;
+}
+.vbr-head-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+.vbr-badge {
+    flex: 0 0 auto;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    padding: 3px 10px;
+    border-radius: 999px;
+    background: rgba(240, 200, 120, 0.16);
+    border: 1px solid rgba(240, 200, 120, 0.44);
+    color: #f6e3b8;
+}
+.vbr-title {
+    font-size: 1.04rem;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.vbr-more {
+    flex: 0 0 auto;
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: #e8dcff;
+    opacity: 0.9;
+}
+.vote-banner-link:hover .vbr-more {
+    opacity: 1;
+    text-decoration: underline;
+}
+
+/* 主体：左「年度最佳」竖版立封 + 右 4 奖双列 */
+.vbr-body {
+    display: flex;
+    align-items: stretch;
+    gap: 14px;
+    padding: 0 18px 16px;
+    flex: 1 1 auto;
+    min-height: 0;
+}
+.vbr-main {
+    position: relative;
+    flex: 0 0 106px;
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.28);
+    border: 1px solid rgba(240, 200, 120, 0.62);
+    box-shadow: inset 0 0 0 1px rgba(240, 200, 120, 0.2);
+}
+.vbr-main img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+}
+.vbr-main-grad {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg,
+        rgba(24, 14, 32, 0) 4%,
+        rgba(24, 14, 32, 0.64) 42%,
+        rgba(24, 14, 32, 0.97) 100%);
+}
+.vbr-main-info {
+    position: relative;
+    z-index: 2;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 3px;
+    padding: 8px 9px;
+}
+.vbr-main-award {
+    font-size: 0.66rem;
+    color: #f6dfae;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+}
+.vbr-main-game {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.26;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7);
+}
+
+.vbr-list {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 9px;
+}
+.vbr-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.075);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    min-width: 0;
+}
+.vbr-thumb {
+    flex: 0 0 40px;
+    width: 40px;
+    height: 40px;
+    align-self: center;
+    border-radius: 8px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.3);
+}
+.vbr-thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center top;
+    display: block;
+}
+.vbr-row-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.vbr-award {
+    font-size: 0.68rem;
+    color: #e9ddff;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+.vbr-game {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.28;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+/* 无封面占位 */
+.vbr-row.is-empty .vbr-thumb::before {
+    content: "🎮";
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    font-size: 1rem;
+    opacity: 0.45;
+}
+
+@media (max-width: 900px) {
+    .vote-banner-link.is-result {
+        height: 216px;
+    }
+    .vbr-title {
+        font-size: 0.92rem;
+    }
+    .vbr-main {
+        flex-basis: 84px;
+    }
+    .vbr-thumb {
+        display: none;
+    }
+    .vbr-game {
+        font-size: 0.78rem;
+    }
+    .vbr-row {
+        padding: 7px 10px;
+    }
+}
+@media (max-width: 620px) {
+    .vote-banner-link.is-result {
+        height: 208px;
+    }
+    .vbr-body {
+        gap: 10px;
+        padding: 0 12px 12px;
+    }
+    .vbr-main {
+        flex-basis: 76px;
+    }
+    .vbr-list {
+        gap: 7px;
+    }
+    .vbr-award {
+        font-size: 0.62rem;
+    }
+    .vbr-game {
+        font-size: 0.72rem;
+    }
+}
+/* 主奖位无封面时的占位 */
+.vbr-main.is-empty::before {
+    content: "🎮";
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.5rem;
+    opacity: 0.4;
 }
